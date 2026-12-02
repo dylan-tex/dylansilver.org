@@ -1910,6 +1910,50 @@ section {
     color: var(--primary-color);
 }
 
+/* ========== DOCUMENT LIBRARY ========== */
+
+/* Scoped to .document-library so the shared .disclosure-item styling used
+   by the disclosures on about.html is left alone. */
+.document-library .disclosure-item {
+    display: flex;
+    flex-direction: column;
+    text-align: left;
+}
+
+.document-library .doc-visibility {
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+}
+
+/* The box-highlight system turns card text white via `.disclosure-item:hover *`,
+   but that rule has the same specificity as the one above and sits earlier in
+   the file, so the muted grey would win and go unreadable on the blue fill.
+   Restate it with higher specificity. .in-view is the mobile equivalent. */
+.document-library .disclosure-item:hover .doc-visibility,
+.document-library .disclosure-item.in-view .doc-visibility {
+    color: var(--white);
+}
+
+/* margin-top:auto pushes the actions to the card's bottom edge so they line
+   up across cards with different description lengths. Wrapping matters on
+   mobile, where .btn becomes width:100% and needs its own line. */
+.document-library .doc-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+    margin-top: auto;
+    padding-top: 1rem;
+    margin-bottom: 0;
+}
+
+.document-library .doc-note {
+    margin: 2rem 0 0;
+    text-align: center;
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+}
+
 /* ========== RESPONSIVE DESIGN ========== */
 
 @media (max-width: 768px) {

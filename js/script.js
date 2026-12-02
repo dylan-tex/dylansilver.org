@@ -15,6 +15,7 @@ document.addEventListener('DOMContentLoaded', function() {
     initializeSkillPills();
     initializeHeroVideo();
     initializeClickableCards();
+    initializeCopyLinks();
 });
 
 function initializeClickableCards() {
@@ -547,6 +548,29 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 });
+
+// ========== COPY LINK BUTTONS ==========
+
+function initializeCopyLinks() {
+    const buttons = document.querySelectorAll('[data-copy-link]');
+    if (!buttons.length) return;
+
+    buttons.forEach(function (button) {
+        button.addEventListener('click', function () {
+            // Resolve against the current page so the clipboard gets a full
+            // https:// URL, not the relative path sitting in the attribute.
+            const url = new URL(button.dataset.copyLink, window.location.href).href;
+
+            navigator.clipboard.writeText(url).then(function () {
+                showNotification('Link copied');
+            }).catch(function () {
+                // The Clipboard API needs a secure context and can be blocked
+                // by permissions. Show the URL so it can still be copied by hand.
+                showNotification(url, 'error');
+            });
+        });
+    });
+}
 
 // ========== EXPORT FUNCTIONS ==========
 
