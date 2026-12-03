@@ -1954,6 +1954,19 @@ section {
     color: var(--text-secondary);
 }
 
+/* With four documents the inherited minmax(250px, 1fr) packs four ~260px
+   columns into the 1200px container, which wraps the longer titles onto
+   three lines and pushes each Copy link button below its Open link. A 400px
+   floor allows only two per row, so the cards land in a balanced 2x2.
+   Scoped to .document-library so about.html's disclosure grid is untouched;
+   the 769px floor keeps it clear of the max-width:768px rule below that
+   collapses the grid to a single column. */
+@media (min-width: 769px) {
+    .document-library .disclosure-links {
+        grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+    }
+}
+
 /* ========== RESPONSIVE DESIGN ========== */
 
 @media (max-width: 768px) {

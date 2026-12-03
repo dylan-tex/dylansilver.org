@@ -30,6 +30,15 @@
           "value": "noindex, noarchive"
         }
       ]
+    },
+    {
+      "source": "/documents/dylan-silver-texas-real-estate-license.pdf",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, noarchive"
+        }
+      ]
     }
   ]
 }
