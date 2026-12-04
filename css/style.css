@@ -1954,6 +1954,23 @@ section {
     color: var(--text-secondary);
 }
 
+/* The site heads a card group with a centred h2 (see .disclosures on
+   about.html). Scoped here because .document-library is its own section. */
+.document-library h2 {
+    margin-top: 4rem;
+    margin-bottom: 1.5rem;
+    text-align: center;
+}
+
+/* The verify group holds one card. Left to the grid it would stretch the
+   full 1136px into a banner, so cap it near one column's width and centre
+   it. Harmless on mobile, where the container is already narrower. */
+.document-library .doc-verify {
+    max-width: 560px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
 /* With four documents the inherited minmax(250px, 1fr) packs four ~260px
    columns into the 1200px container, which wraps the longer titles onto
    three lines and pushes each Copy link button below its Open link. A 400px
