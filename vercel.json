@@ -39,6 +39,15 @@
           "value": "noindex, noarchive"
         }
       ]
+    },
+    {
+      "source": "/images/tripleten-front-end-engineer.jpg",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, noarchive"
+        }
+      ]
     }
   ]
 }
