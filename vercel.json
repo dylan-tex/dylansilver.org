@@ -9,6 +9,11 @@
       "source": "/ai-workflow/",
       "destination": "/ai-workflow",
       "permanent": true
+    },
+    {
+      "source": "/documents/front-end-engineer/",
+      "destination": "/documents/front-end-engineer",
+      "permanent": true
     }
   ],
   "rewrites": [
@@ -19,6 +24,10 @@
     {
       "source": "/ai-workflow",
       "destination": "/ai-workflow.html"
+    },
+    {
+      "source": "/documents/front-end-engineer",
+      "destination": "/documents/front-end-engineer.html"
     }
   ],
   "headers": [

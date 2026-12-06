@@ -1985,6 +1985,86 @@ section {
     }
 }
 
+/* ========== CERTIFICATE PAGE ========== */
+
+/* documents/front-end-engineer.html. Scoped to .certificate-page: the
+   document library's .doc-actions / .doc-note rules are scoped to
+   .document-library and deliberately not reused here, so neither page can
+   shift the other. .disclosure-item itself is shared, and inherits the box
+   highlight on hover as it does everywhere else. */
+.certificate-page .cert-image {
+    display: block;
+    width: 100%;
+    max-width: 720px;
+    height: auto;
+    margin: 0 auto;
+    border-radius: 8px;
+}
+
+.certificate-page .cert-facts {
+    max-width: 720px;
+    margin: 2.5rem auto 0;
+}
+
+/* Each fact is a label/value pair on one row. The 9rem label column keeps
+   the values aligned down the list; it collapses to stacked rows on mobile
+   below, where 9rem would leave the value too narrow to read. */
+.certificate-page .cert-facts > div {
+    display: grid;
+    grid-template-columns: 9rem 1fr;
+    gap: 1rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.certificate-page .cert-facts dt {
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.certificate-page .cert-facts dd {
+    margin: 0;
+}
+
+.certificate-page h2 {
+    margin-top: 4rem;
+    margin-bottom: 1.5rem;
+    text-align: center;
+}
+
+/* One card in the grid would otherwise stretch the full container width
+   into a banner, the same problem .doc-verify solves on the library page. */
+.certificate-page .cert-project {
+    max-width: 720px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.certificate-page .disclosure-item {
+    text-align: left;
+}
+
+.certificate-page .cert-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    margin-top: 1.25rem;
+    margin-bottom: 0;
+}
+
+.certificate-page .cert-back {
+    margin: 2.5rem 0 0;
+    text-align: center;
+    font-size: 0.9rem;
+}
+
+@media (max-width: 768px) {
+    .certificate-page .cert-facts > div {
+        grid-template-columns: 1fr;
+        gap: 0.25rem;
+    }
+}
+
 /* ========== RESPONSIVE DESIGN ========== */
 
 @media (max-width: 768px) {
