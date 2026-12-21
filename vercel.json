@@ -19,6 +19,11 @@
       "source": "/documents/react-engineer/",
       "destination": "/documents/react-engineer",
       "permanent": true
+    },
+    {
+      "source": "/documents/amazon-cybersecurity-awareness/",
+      "destination": "/documents/amazon-cybersecurity-awareness",
+      "permanent": true
     }
   ],
   "rewrites": [
@@ -37,6 +42,10 @@
     {
       "source": "/documents/react-engineer",
       "destination": "/documents/react-engineer.html"
+    },
+    {
+      "source": "/documents/amazon-cybersecurity-awareness",
+      "destination": "/documents/amazon-cybersecurity-awareness.html"
     }
   ],
   "headers": [
@@ -69,6 +78,15 @@
     },
     {
       "source": "/images/tripleten-react-engineer.jpg",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, noarchive"
+        }
+      ]
+    },
+    {
+      "source": "/images/amazon-cybersecurity-awareness.jpg",
       "headers": [
         {
           "key": "X-Robots-Tag",
