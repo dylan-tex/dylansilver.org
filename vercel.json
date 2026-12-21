@@ -14,6 +14,11 @@
       "source": "/documents/front-end-engineer/",
       "destination": "/documents/front-end-engineer",
       "permanent": true
+    },
+    {
+      "source": "/documents/react-engineer/",
+      "destination": "/documents/react-engineer",
+      "permanent": true
     }
   ],
   "rewrites": [
@@ -28,6 +33,10 @@
     {
       "source": "/documents/front-end-engineer",
       "destination": "/documents/front-end-engineer.html"
+    },
+    {
+      "source": "/documents/react-engineer",
+      "destination": "/documents/react-engineer.html"
     }
   ],
   "headers": [
@@ -51,6 +60,15 @@
     },
     {
       "source": "/images/tripleten-front-end-engineer.jpg",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, noarchive"
+        }
+      ]
+    },
+    {
+      "source": "/images/tripleten-react-engineer.jpg",
       "headers": [
         {
           "key": "X-Robots-Tag",
