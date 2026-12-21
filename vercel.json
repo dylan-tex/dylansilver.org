@@ -24,6 +24,11 @@
       "source": "/documents/amazon-cybersecurity-awareness/",
       "destination": "/documents/amazon-cybersecurity-awareness",
       "permanent": true
+    },
+    {
+      "source": "/documents/micro1-ai-interview/",
+      "destination": "/documents/micro1-ai-interview",
+      "permanent": true
     }
   ],
   "rewrites": [
@@ -46,6 +51,10 @@
     {
       "source": "/documents/amazon-cybersecurity-awareness",
       "destination": "/documents/amazon-cybersecurity-awareness.html"
+    },
+    {
+      "source": "/documents/micro1-ai-interview",
+      "destination": "/documents/micro1-ai-interview.html"
     }
   ],
   "headers": [
@@ -87,6 +96,15 @@
     },
     {
       "source": "/images/amazon-cybersecurity-awareness.jpg",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, noarchive"
+        }
+      ]
+    },
+    {
+      "source": "/images/micro1-ai-interview.jpg",
       "headers": [
         {
           "key": "X-Robots-Tag",
