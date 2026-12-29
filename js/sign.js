@@ -72,8 +72,9 @@ async function openDocument() {
   message('Opening your contract…', '');
   const { bytes } = await apiFile('my-file', { link, session, kind: 'view' });
   $('doc-title').textContent = doc.title;
+  $('doc-head').hidden = false;
   $('doc-sub').textContent = `${doc.pages} ${doc.pages === 1 ? 'page' : 'pages'}, signing as ${doc.me.name}`;
-  document.title = `${doc.title} | Dylan Silver`;
+  document.title = `${doc.title} | Dotted Line`;
   $('consent-text').textContent = doc.consent;
   $('typed').value = doc.me.name;
   $('start').textContent = 'Sign contract';

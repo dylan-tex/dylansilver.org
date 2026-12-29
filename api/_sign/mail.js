@@ -16,16 +16,18 @@ const smtp = () => (transporter ||= nodemailer.createTransport({
 
 const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+const FOOTER = 'Sent with Dotted Line, the signing page on dylansilver.org.';
 let localCount = 0;
 // Returns true if the mail server took it. Never throws: the contract is
 // already saved by then, and the admin page shows what did not go out.
 async function send({ to, subject, lines, button, code, attachments = [] }) {
-  const text = [...lines, code && `Code: ${code}`, button && `${button.label}: ${button.url}`].filter(Boolean).join('\n\n');
+  const text = [...lines, code && `Code: ${code}`, button && `${button.label}: ${button.url}`, FOOTER].filter(Boolean).join('\n\n');
   const html = `<div style="font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;max-width:520px;color:#2c3e50;font-size:16px;line-height:1.55">
 ${lines.map((l) => `<p style="margin:0 0 16px">${esc(l)}</p>`).join('\n')}
 ${code ? `<p style="margin:0 0 16px;font-size:32px;font-weight:700;letter-spacing:6px;color:#1a1a1a">${esc(code)}</p>` : ''}
 ${button ? `<p style="margin:24px 0"><a href="${esc(button.url)}" style="background:#0066cc;color:#fff;text-decoration:none;padding:13px 22px;border-radius:6px;font-weight:600;display:inline-block">${esc(button.label)}</a></p>
 <p style="margin:0 0 16px;font-size:13px;color:#666">If the button does not work, copy this into your browser:<br>${esc(button.url)}</p>` : ''}
+<p style="margin:28px 0 0;padding-top:12px;border-top:2px dotted #ff6b35;font-size:13px;color:#666">${FOOTER}</p>
 </div>`;
   try {
     if (isLocal()) {

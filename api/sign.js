@@ -1,4 +1,4 @@
-// Contract signing for dylansilver.org/sign and /sign/admin.
+// Dotted Line: contract signing for dylansilver.org/sign and /sign/admin.
 //
 // Settings on Vercel:
 //   SIGN_SECRET            32+ random characters. Changing it breaks every open link.

@@ -166,7 +166,7 @@ export async function finishedPdf(original, record, images) {
   };
 
   write('Signing record', { f: bold, size: 20, gap: 8 });
-  write('This page was added when everyone had signed. It shows who signed, when and how.', { color: grey });
+  write('Signed with Dotted Line on dylansilver.org. This page was added when everyone had signed.', { color: grey });
   rule();
   pair('Contract', record.title);
   pair('Contract ID', record.id, mono);
