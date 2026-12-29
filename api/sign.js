@@ -274,9 +274,10 @@ async function invite(record, roles, request) {
   const base = siteUrl(request);
   const sent = await Promise.all(roles.map((role) =>
     mail.mailInvite(record, role, linkFor(base, record.id, role, record.signers[role].email), shortDate(record.expiresAt))));
-  const mailed = await noteMail(record.id, roles, sent);
+  // The contract is out by now, so a problem saving this note must not look like a failed send.
+  await noteMail(record.id, roles, sent).catch((error) => console.error('sign: note not saved:', error.message));
   const { data } = await readJson(recordPath(record.id));
-  return { contract: adminView(data, request), mailed };
+  return { contract: adminView(data, request), mailed: sent.every(Boolean) };
 }
 
 /* ---------- signing in to the admin page ---------- */

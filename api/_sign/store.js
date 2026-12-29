@@ -9,12 +9,16 @@ export const isLocal = () => Boolean(process.env.SIGN_DEV_DIR) && !process.env.V
 
 class Conflict extends Error {}
 
+// Vercel compresses files over about 1 KB when they are read and marks their
+// ETag as weak (W/"..."). Saving only accepts the plain form, so drop the mark.
+export const plainEtag = (etag) => String(etag || '').replace(/^W\//, '');
+
 const blob = {
   async read(path) {
     const found = await get(path, { access: 'private', useCache: false });
     if (!found || found.statusCode !== 200) return null;
     const bytes = Buffer.from(await new Response(found.stream).arrayBuffer());
-    return { bytes, etag: found.blob.etag };
+    return { bytes, etag: plainEtag(found.blob.etag) };
   },
   async write(path, bytes, { contentType, etag, overwrite = false }) {
     try {

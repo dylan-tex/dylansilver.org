@@ -331,6 +331,12 @@ test('spots land where they were placed on turned and cropped pages', async () =
   }
 });
 
+test('labels of compressed files still match when saving', async () => {
+  const { plainEtag } = await import('../../api/_sign/store.js');
+  assert.equal(plainEtag('W/"abc"'), '"abc"');
+  assert.equal(plainEtag('"abc"'), '"abc"');
+});
+
 test('without its secret the page stays shut', async () => {
   const keep = process.env.SIGN_SECRET;
   process.env.SIGN_SECRET = 'short';
