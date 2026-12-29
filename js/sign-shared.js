@@ -138,7 +138,7 @@ export const niceDate = (t) => new Date(t).toLocaleDateString('en-US', { month: 
 
 /* ---------- welcome video, on both sign-in pages ---------- */
 
-// Dylan's Loom. To use another one, change the ID at the end (and images/dotted-line-welcome.jpg, the still picture).
+// Dylan's Loom. To use another one, change the ID at the end (and images/dotted-line-thumbnail.jpg, the still picture).
 const LOOM = 'https://www.loom.com/embed/ac87abaff87244d8a9f1db9a271391f1';
 
 /** Shows or removes the video. Nothing is loaded from Loom until someone presses play. */

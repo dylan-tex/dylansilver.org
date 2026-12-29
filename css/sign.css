@@ -78,11 +78,10 @@ input:not([type=radio], [type=checkbox]), textarea {
 .hello img { display: block; width: 100%; height: auto; }
 .hello iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #15181d; }
 .hello-play { position: absolute; inset: 0; width: 100%; border: 0; background: none; cursor: pointer; font: inherit; }
-.hello-play span { position: absolute; left: 5.7%; bottom: 9%; display: flex; align-items: center; gap: .6rem; background: var(--blue); color: #fff; font-weight: 600; padding: .55rem 1.1rem .55rem .9rem; border-radius: 99px; box-shadow: 0 4px 16px rgb(0 0 0 / 40%); }
-.hello-play span::before { content: ''; border: solid transparent; border-width: 8px 0 8px 13px; border-left-color: #fff; }
-.hello-play:hover span { background: var(--blue-dark); }
+.hello-play span { position: absolute; left: 50%; top: 50%; width: 12%; aspect-ratio: 1; transform: translate(-50%, -50%); display: grid; place-items: center; background: #fff; border-radius: 50%; box-shadow: 0 4px 18px rgb(0 0 0 / 45%); transition: transform .15s; }
+.hello-play span::before { content: ''; width: 34%; height: 40%; margin-left: 9%; background: var(--blue); clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.hello-play:hover span { transform: translate(-50%, -50%) scale(1.08); }
 .hello-play:focus-visible { outline-offset: -4px; outline-color: #8cc4ff; }
-@media (max-width: 480px) { .hello-play span { bottom: 5%; font-size: .84rem; padding: .32rem .85rem .32rem .7rem; } }
 @media (max-width: 959px) { main:has(> #hello:not([hidden])) > .card { margin-bottom: 1.2rem; } }
 @media (min-width: 960px) {
     main:has(> #hello:not([hidden])) { display: grid; grid-template-columns: minmax(0, 620px) minmax(0, 420px); gap: 2.2rem; justify-content: center; align-content: start; align-items: center; padding: clamp(1.5rem, 10vh, 6rem) 2rem 3rem; }
