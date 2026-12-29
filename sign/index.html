@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="referrer" content="no-referrer">
+    <title>Sign a contract | Dylan Silver</title>
+    <link rel="stylesheet" href="/css/sign.css">
+</head>
+<body>
+    <header class="bar">
+        <div class="bar-title">
+            <strong id="doc-title">Dylan Silver</strong>
+            <span id="doc-sub"></span>
+        </div>
+        <button class="btn btn-quiet" id="download" type="button" hidden>Download a copy</button>
+    </header>
+
+    <main id="main">
+        <section class="card" id="view-message" aria-live="polite">
+            <h1 id="message-title">Opening your contract…</h1>
+            <p id="message-text"></p>
+            <button class="btn btn-main" id="message-button" type="button" hidden></button>
+        </section>
+
+        <section class="card" id="view-code" hidden>
+            <h1 id="code-title">Confirm it's you</h1>
+            <p id="code-text"></p>
+            <button class="btn btn-main" id="code-send" type="button">Email me a code</button>
+            <form id="code-form" hidden novalidate>
+                <label for="code">6-digit code</label>
+                <input id="code" class="code-input" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" required>
+                <button class="btn btn-main" type="submit">Open the contract</button>
+                <button class="link" id="code-again" type="button">Send a new code</button>
+            </form>
+            <p class="error" id="code-error" role="alert"></p>
+        </section>
+
+        <section id="view-doc" hidden>
+            <div class="banner" id="banner" role="status" hidden></div>
+            <div class="pages" id="pages" aria-label="Contract pages"></div>
+        </section>
+    </main>
+
+    <footer class="dock" id="dock" hidden>
+        <button class="link" id="decline" type="button">Decline</button>
+        <span class="dock-note" id="dock-note"></span>
+        <button class="btn btn-main" id="start" type="button">Sign</button>
+    </footer>
+
+    <dialog class="sheet" id="sheet" aria-labelledby="sheet-title">
+        <form method="dialog" id="sign-form" novalidate>
+            <h2 id="sheet-title">Your signature</h2>
+            <div class="tabs" role="radiogroup" aria-label="How to sign">
+                <label><input type="radio" name="how" value="typed" checked><span>Type</span></label>
+                <label><input type="radio" name="how" value="drawn"><span>Draw</span></label>
+            </div>
+            <div id="typed-box">
+                <label for="typed">Your full name</label>
+                <input id="typed" autocomplete="name" maxlength="60">
+                <canvas class="preview" id="typed-preview" width="1000" height="260" role="img" aria-label="Preview of your typed signature"></canvas>
+            </div>
+            <div id="drawn-box" hidden>
+                <div class="pad-head"><span id="pad-label">Sign with your finger or mouse</span><button class="link" id="clear" type="button">Clear</button></div>
+                <canvas class="preview pad" id="pad" aria-labelledby="pad-label"></canvas>
+            </div>
+            <label class="check"><input type="checkbox" id="consent"><span id="consent-text"></span></label>
+            <p class="small">When you sign, we save your name, email, the date and time, and your internet address. They appear on the last page of the signed copy.</p>
+            <p class="error" id="sign-error" role="alert"></p>
+            <div class="row-end">
+                <button class="btn btn-quiet" type="button" data-close>Go back</button>
+                <button class="btn btn-main" id="sign" type="submit">Sign contract</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog class="sheet" id="decline-sheet" aria-labelledby="decline-title">
+        <form method="dialog" id="decline-form">
+            <h2 id="decline-title">Decline this contract?</h2>
+            <p id="decline-text"></p>
+            <label for="reason">Reason (optional)</label>
+            <textarea id="reason" rows="3" maxlength="500"></textarea>
+            <p class="error" id="decline-error" role="alert"></p>
+            <div class="row-end">
+                <button class="btn btn-quiet" type="button" data-close>Go back</button>
+                <button class="btn btn-danger" type="submit">Decline contract</button>
+            </div>
+        </form>
+    </dialog>
+
+    <noscript><p class="card">Please turn on JavaScript to read and sign your contract.</p></noscript>
+    <script type="module" src="/js/sign.js"></script>
+</body>
+</html>

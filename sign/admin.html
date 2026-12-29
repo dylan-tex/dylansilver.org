@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="referrer" content="no-referrer">
+    <title>Contracts | Dylan Silver</title>
+    <link rel="stylesheet" href="/css/sign.css">
+</head>
+<body>
+    <header class="bar">
+        <div class="bar-title"><strong>Contracts</strong><span id="who"></span></div>
+        <button class="btn btn-quiet" id="logout" type="button" hidden>Sign out</button>
+    </header>
+
+    <main id="main">
+        <section class="card" id="view-login" hidden>
+            <h1>Your contracts</h1>
+            <p id="login-text">We'll email you a one-time code to sign in.</p>
+            <button class="btn btn-main" id="login-send" type="button">Email me a code</button>
+            <form id="login-form" hidden novalidate>
+                <label for="login-code">6-digit code</label>
+                <input id="login-code" class="code-input" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" required>
+                <button class="btn btn-main" type="submit">Sign in</button>
+                <button class="link" id="login-again" type="button">Send a new code</button>
+            </form>
+            <p class="error" id="login-error" role="alert"></p>
+        </section>
+
+        <section class="wide" id="view-list" hidden>
+            <label class="drop" id="drop">
+                <input type="file" id="file" accept="application/pdf,.pdf" class="sr">
+                <strong>Add a contract</strong>
+                <span id="drop-text">Choose a PDF or drop it here. Up to 4 MB.</span>
+            </label>
+            <p class="error" id="list-error" role="alert"></p>
+            <p class="notice" id="list-notice" role="status" hidden></p>
+            <ul class="contracts" id="contracts"></ul>
+            <p class="empty" id="empty" hidden>No contracts yet. Add a PDF to send your first one.</p>
+        </section>
+
+        <section class="editor" id="view-edit" hidden>
+            <div class="panel">
+                <button class="link" id="back" type="button">← All contracts</button>
+                <label for="title">Contract name</label>
+                <input id="title" maxlength="120">
+                <fieldset class="person owner">
+                    <legend>You</legend>
+                    <label for="owner-name">Name</label>
+                    <input id="owner-name" maxlength="80" autocomplete="off">
+                    <label for="owner-email">Email</label>
+                    <input id="owner-email" type="email" maxlength="200" autocomplete="off">
+                    <div class="spots">
+                        <button class="spot owner" type="button" data-signer="owner" data-type="signature" aria-pressed="false">+ Signature</button>
+                        <button class="spot owner" type="button" data-signer="owner" data-type="date" aria-pressed="false">+ Date</button>
+                    </div>
+                </fieldset>
+                <fieldset class="person other">
+                    <legend>The other person</legend>
+                    <label for="other-name">Name</label>
+                    <input id="other-name" maxlength="80" autocomplete="off">
+                    <label for="other-email">Email</label>
+                    <input id="other-email" type="email" maxlength="200" autocomplete="off">
+                    <div class="spots">
+                        <button class="spot other" type="button" data-signer="other" data-type="signature" aria-pressed="false">+ Signature</button>
+                        <button class="spot other" type="button" data-signer="other" data-type="date" aria-pressed="false">+ Date</button>
+                    </div>
+                </fieldset>
+                <p class="small" id="hint" role="status">Pick a spot above, then click the page where it goes. Drag to move it.</p>
+                <p class="error" id="edit-error" role="alert"></p>
+                <button class="btn btn-main btn-full" id="review" type="button">Review and send</button>
+                <div class="row-between"><button class="link danger" id="delete" type="button">Delete draft</button><span class="small" id="saved"></span></div>
+            </div>
+            <div class="pages" id="pages" aria-label="Contract pages"></div>
+        </section>
+    </main>
+
+    <dialog class="sheet" id="ask" aria-labelledby="ask-title">
+        <form method="dialog" id="ask-form">
+            <h2 id="ask-title"></h2>
+            <div id="ask-body"></div>
+            <p class="error" id="ask-error" role="alert"></p>
+            <div class="row-end">
+                <button class="btn btn-quiet" type="button" data-close>Go back</button>
+                <button class="btn btn-main" id="ask-yes" type="submit"></button>
+            </div>
+        </form>
+    </dialog>
+
+    <script type="module" src="/js/sign-admin.js"></script>
+</body>
+</html>

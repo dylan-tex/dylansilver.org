@@ -4,6 +4,15 @@
   "description": "Dylan Silver - Austin REALTOR® and Software Engineer",
   "type": "module",
   "dependencies": {
-    "nodemailer": "^8.0.7"
+    "@vercel/blob": "^3.0.1",
+    "nodemailer": "^8.0.7",
+    "pdf-lib": "^1.17.1"
+  },
+  "devDependencies": {
+    "pdfjs-dist": "^6.5.438"
+  },
+  "scripts": {
+    "sign:dev": "node scripts/sign/dev-server.js",
+    "sign:test": "node --test scripts/sign/sign.test.js"
   }
 }
