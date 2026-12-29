@@ -33,9 +33,12 @@ p { margin-bottom: 1rem; overflow-wrap: anywhere; }
 /* top bar */
 .bar {
     position: sticky; top: 0; z-index: 5; background: var(--ink); color: #fff; padding: .7rem 1.1rem;
-    display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 60px;
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 76px;
 }
-.brand { font-weight: 700; font-size: 1.12rem; white-space: nowrap; border-bottom: 3px dotted var(--orange-line); line-height: 1.35; }
+.brand { white-space: nowrap; line-height: 1.3; }
+.brand b { display: table; font-size: 1.2rem; line-height: 1.15; }
+.brand b::after { content: ''; display: block; height: 14px; margin-top: 1px; background: url(/images/dotted-line.svg) left center / 100% 100% no-repeat; }
+.brand small { display: block; font-size: .8rem; line-height: 1.3; color: #c3c9d1; }
 .bar-title { min-width: 0; line-height: 1.3; margin-right: auto; }
 .bar-title strong, .bar-title span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bar-title span { font-size: .84rem; color: #c3c9d1; }
@@ -130,7 +133,7 @@ button.box:hover { background: rgb(0 102 204 / 22%); }
 
 /* admin editor */
 .editor { display: grid; grid-template-columns: 330px minmax(0, 1fr); align-items: start; }
-.panel { background: #fff; padding: .8rem 1.3rem 1.3rem; position: sticky; top: 60px; height: calc(100dvh - 60px); overflow: auto; border-right: 1px solid var(--line); }
+.panel { background: #fff; padding: .8rem 1.3rem 1.3rem; position: sticky; top: 76px; height: calc(100dvh - 76px); overflow: auto; border-right: 1px solid var(--line); }
 .person { border: 0; border-left: 4px solid var(--blue); padding: 0 0 0 .9rem; margin: .5rem 0 1.2rem; }
 .person.other { border-color: var(--orange-line); }
 .person legend { font-weight: 600; color: var(--ink); float: left; width: 100%; margin-bottom: .4rem; }
@@ -156,6 +159,7 @@ button.box:hover { background: rgb(0 102 204 / 22%); }
 @media (max-width: 560px) {
     .card { padding: 1.4rem; }
     .dock { gap: .9rem; }
+    #who { display: none; }
     .brand:has(+ #doc-head:not([hidden])) { display: none; }
     .dock-note { display: none; }
     .dock .link { margin-right: auto; }

@@ -166,7 +166,16 @@ export async function finishedPdf(original, record, images) {
   };
 
   write('Signing record', { f: bold, size: 20, gap: 8 });
-  write('Signed with Dotted Line on dylansilver.org. This page was added when everyone had signed.', { color: grey });
+  // The Dotted Line party lights, same as images/dotted-line.svg.
+  const lights = [[255, 201, 60], [255, 122, 89], [255, 95, 162], [167, 139, 250], [76, 195, 255], [61, 220, 151]];
+  for (let i = 0; i < 13; i += 1) {
+    page.drawCircle({
+      x: left + 3 + i * 10, y: y - 2 - 5 * Math.abs(Math.sin((Math.PI * i) / 4)), size: i % 4 ? 2.4 : 3.1,
+      color: rgb(...lights[i % 6].map((c) => c / 255)),
+    });
+  }
+  y -= 16;
+  write('Signed with Dotted Line (a Dylan Silver service). This page was added when everyone had signed.', { color: grey });
   rule();
   pair('Contract', record.title);
   pair('Contract ID', record.id, mono);

@@ -16,7 +16,9 @@ const smtp = () => (transporter ||= nodemailer.createTransport({
 
 const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-const FOOTER = 'Sent with Dotted Line, the signing page on dylansilver.org.';
+const FOOTER = 'Sent with Dotted Line (a Dylan Silver service), dylansilver.org';
+const DOTS = Array.from({ length: 12 }, (_, i) =>
+  `<span style="color:${['#ffc93c', '#ff7a59', '#ff5fa2', '#a78bfa', '#4cc3ff', '#3ddc97'][i % 6]}">&bull;</span>`).join('');
 let localCount = 0;
 // Returns true if the mail server took it. Never throws: the contract is
 // already saved by then, and the admin page shows what did not go out.
@@ -27,7 +29,8 @@ ${lines.map((l) => `<p style="margin:0 0 16px">${esc(l)}</p>`).join('\n')}
 ${code ? `<p style="margin:0 0 16px;font-size:32px;font-weight:700;letter-spacing:6px;color:#1a1a1a">${esc(code)}</p>` : ''}
 ${button ? `<p style="margin:24px 0"><a href="${esc(button.url)}" style="background:#0066cc;color:#fff;text-decoration:none;padding:13px 22px;border-radius:6px;font-weight:600;display:inline-block">${esc(button.label)}</a></p>
 <p style="margin:0 0 16px;font-size:13px;color:#666">If the button does not work, copy this into your browser:<br>${esc(button.url)}</p>` : ''}
-<p style="margin:28px 0 0;padding-top:12px;border-top:2px dotted #ff6b35;font-size:13px;color:#666">${FOOTER}</p>
+<p style="margin:28px 0 0;font-size:20px;line-height:1;letter-spacing:5px" aria-hidden="true">${DOTS}</p>
+<p style="margin:8px 0 0;font-size:13px;color:#666">${FOOTER}</p>
 </div>`;
   try {
     if (isLocal()) {
