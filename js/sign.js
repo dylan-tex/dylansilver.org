@@ -1,4 +1,4 @@
-import { $, api, apiFile, saveFile, busy, showPdf, putBox, ApiError, niceDate } from './sign-shared.js';
+import { $, api, apiFile, saveFile, busy, showPdf, putBox, ApiError, niceDate, showWelcome } from './sign-shared.js';
 
 const link = decodeURIComponent(location.hash.slice(1));
 const storeKey = `sign:${link.split('.').slice(0, 2).join('.')}`;
@@ -6,14 +6,15 @@ let session = '';
 try { session = sessionStorage.getItem(storeKey) || ''; } catch { /* private mode */ }
 let doc;
 
-function show(view) {
+function show(view, welcome = view === 'view-code') {
   for (const id of ['view-message', 'view-code', 'view-doc']) $(id).hidden = id !== view;
   const signing = view === 'view-doc' && doc?.status === 'sent' && !doc.me.signedAt;
   $('dock').hidden = !signing;
   $('download').hidden = view !== 'view-doc';
+  showWelcome(welcome);   // the video is only there before the contract opens
 }
 
-function message(title, text, button) {
+function message(title, text, button, welcome = false) {
   $('message-title').textContent = title;
   $('message-text').textContent = text;
   $('message-button').hidden = !button;
@@ -21,7 +22,7 @@ function message(title, text, button) {
     $('message-button').textContent = button.label;
     $('message-button').onclick = button.run;
   }
-  show('view-message');
+  show('view-message', welcome);
 }
 
 const CLOSED = ['bad_link', 'canceled', 'declined', 'expired', 'not_found'];
@@ -262,7 +263,7 @@ $('decline-form').onsubmit = (event) => {
 
 async function start() {
   if (!link) {
-    message('Open the link from your email', 'This page only works with the private link we emailed you.');
+    message('Welcome to Dotted Line', 'Open the link from your email to read and sign your contract. It is private to you, so this page only works with that link.', null, true);
     return;
   }
   try {

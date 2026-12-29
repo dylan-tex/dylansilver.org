@@ -1,4 +1,4 @@
-import { $, api, apiFile, apiUpload, saveFile, busy, showPdf, putBox, ApiError, niceDate } from './sign-shared.js';
+import { $, api, apiFile, apiUpload, saveFile, busy, showPdf, putBox, ApiError, niceDate, showWelcome } from './sign-shared.js';
 
 let contracts = [];
 let draft = null;
@@ -10,6 +10,7 @@ let saving = Promise.resolve();
 function show(view) {
   for (const id of ['view-login', 'view-list', 'view-edit']) $(id).hidden = id !== view;
   $('logout').hidden = view === 'view-login';
+  showWelcome(view === 'view-login');
 }
 
 function el(tag, props = {}, ...children) {

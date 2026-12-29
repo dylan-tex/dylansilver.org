@@ -135,3 +135,27 @@ export function putBox(el, box) {
 }
 
 export const niceDate = (t) => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+/* ---------- welcome video, on both sign-in pages ---------- */
+
+// Dylan's Loom. To use another one, change the ID at the end (and images/dotted-line-welcome.jpg, the still picture).
+const LOOM = 'https://www.loom.com/embed/ac87abaff87244d8a9f1db9a271391f1';
+
+/** Shows or removes the video. Nothing is loaded from Loom until someone presses play. */
+export function showWelcome(shown) {
+  $('hello').hidden = !shown;
+  if (shown) return;
+  $('hello').querySelector('iframe')?.remove();   // also stops the sound
+  $('hello-play').hidden = false;
+}
+
+$('hello-play').onclick = () => {
+  const frame = document.createElement('iframe');
+  frame.src = `${LOOM}?autoplay=1&muted=0&hide_owner=true&hide_share=true&hide_title=true&hideEmbedTopBar=true`;
+  frame.title = 'Welcome to Dotted Line, a video by Dylan Silver';
+  frame.allow = 'autoplay; fullscreen; picture-in-picture';
+  frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-popups allow-presentation');   // it can't move people off this page
+  $('hello').append(frame);
+  $('hello-play').hidden = true;
+  frame.focus();
+};

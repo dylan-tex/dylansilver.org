@@ -72,6 +72,24 @@ input:not([type=radio], [type=checkbox]), textarea {
 .card .btn-main { width: 100%; }
 .card form .link { display: block; margin: .4rem auto 0; }
 
+/* welcome video, beside the code box (below it on a phone) */
+.hello { position: relative; width: min(460px, calc(100% - 2rem)); margin: 0 auto 3rem; border-radius: 8px; overflow: hidden; background: #15181d; box-shadow: 0 1px 3px rgb(20 30 45 / 14%); }
+.hello { aspect-ratio: 16 / 9; }
+.hello img { display: block; width: 100%; height: auto; }
+.hello iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #15181d; }
+.hello-play { position: absolute; inset: 0; width: 100%; border: 0; background: none; cursor: pointer; font: inherit; }
+.hello-play span { position: absolute; left: 5.7%; bottom: 9%; display: flex; align-items: center; gap: .6rem; background: var(--blue); color: #fff; font-weight: 600; padding: .55rem 1.1rem .55rem .9rem; border-radius: 99px; box-shadow: 0 4px 16px rgb(0 0 0 / 40%); }
+.hello-play span::before { content: ''; border: solid transparent; border-width: 8px 0 8px 13px; border-left-color: #fff; }
+.hello-play:hover span { background: var(--blue-dark); }
+.hello-play:focus-visible { outline-offset: -4px; outline-color: #8cc4ff; }
+@media (max-width: 480px) { .hello-play span { bottom: 5%; font-size: .84rem; padding: .32rem .85rem .32rem .7rem; } }
+@media (max-width: 959px) { main:has(> #hello:not([hidden])) > .card { margin-bottom: 1.2rem; } }
+@media (min-width: 960px) {
+    main:has(> #hello:not([hidden])) { display: grid; grid-template-columns: minmax(0, 620px) minmax(0, 420px); gap: 2.2rem; justify-content: center; align-content: start; align-items: center; padding: clamp(1.5rem, 10vh, 6rem) 2rem 3rem; }
+    main:has(> #hello:not([hidden])) > .card { width: 100%; margin: 0; grid-column: 2; grid-row: 1; }
+    main:has(> #hello:not([hidden])) > .hello { width: 100%; margin: 0; grid-column: 1; grid-row: 1; }
+}
+
 /* contract pages */
 .pages { display: flex; flex-direction: column; gap: 1.2rem; align-items: center; padding: 1.2rem clamp(.5rem, 2vw, 1.5rem) 7rem; min-width: 0; }
 .page { container-type: inline-size; position: relative; background: #fff; width: 100%; max-width: 880px; box-shadow: 0 1px 4px rgb(20 30 45 / 22%); }
