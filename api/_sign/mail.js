@@ -87,6 +87,21 @@ export const mailYourTurn = (record, url) => send({
   button: { label: 'Read and sign', url },
 });
 
+export const mailViewed = (record, url) => {
+  const { owner, other } = record.signers;
+  const n = record.viewCount;
+  return send({
+    to: owner.email,
+    subject: `${other.name} viewed: ${record.title}`,
+    lines: [
+      `${other.name} just opened "${record.title}".`,
+      n === 1 ? 'This is their first visit.' : `This is visit number ${n}.`,
+      other.signedAt ? 'They have already signed it.' : 'They have not signed it yet.',
+    ],
+    button: { label: 'See your contracts', url },
+  });
+};
+
 export const mailDeclined = (record) => send({
   to: record.signers.owner.email,
   subject: `${record.signers.other.name} declined: ${record.title}`,

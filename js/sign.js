@@ -194,6 +194,7 @@ async function openDocument() {
   $('walk').hidden = !doc.video;
   show('view-doc');
   const pages = await showPdf(bytes, $('pages'));
+  api('viewed', { link, session }).catch(() => {}); // tells the owner; reading and signing never wait for it
   for (const field of doc.fields) {
     const mine = field.signer === doc.role;
     if ((mine ? doc.me : doc.them).signedAt) continue; // already printed on the page

@@ -128,6 +128,7 @@ function adminView(record, request) {
     video: video ? `https://www.loom.com/share/${video}` : '',
     status: stateOf(record),
     signers: { owner: signer('owner'), other: signer('other') },
+    views: (record.views || []).map((v) => v.at),
     myLink: stateOf(record) === 'sent' && !record.signers.owner.signedAt
       ? linkFor(siteUrl(request), id, 'owner', record.signers.owner.email) : undefined,
   };
@@ -502,9 +503,32 @@ const guestInActions = {
   },
 };
 
+// Reloading, or coming back within half an hour, is still the same visit.
+const VISIT_GAP = 30 * 60_000;
+
 const signedInActions = {
   async load({ who }) {
     return reply(signerView(who));
+  },
+
+  // The page sends this once the contract is on screen. Only the other person's visits
+  // are kept, and the owner gets one email per visit.
+  async viewed({ request, who }) {
+    if (who.role !== 'other') return reply({ ok: true });
+    const now = Date.now();
+    const { data, result: isNew } = await changeJson(recordPath(who.record.id), (r) => {
+      r.views ||= [];
+      const last = r.views.at(-1);
+      if (last && now - last.until < VISIT_GAP) {
+        last.until = now;
+        return false;
+      }
+      r.views = [...r.views, { at: now, until: now }].slice(-200);
+      r.viewCount = (r.viewCount || 0) + 1;
+      return true;
+    });
+    if (isNew) await mail.mailViewed(data, `${siteUrl(request)}/sign/admin`);
+    return reply({ ok: true });
   },
 
   // view: with the signatures so far. original: exactly as uploaded. signed: finished.

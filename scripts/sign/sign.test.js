@@ -326,6 +326,44 @@ test('contracts without a video say so', async () => {
   assert.equal((await call('load', { ...await enter(c.other, OTHER) })).body.video, '');
 });
 
+test('every visit by the other person is kept with its time and emailed once', async () => {
+  admin = await login();
+  const c = await sentContract();
+  const seen = async () => (await call('list', {}, { cookie: admin })).body.contracts.find((x) => x.id === c.id);
+  const told = async () => (await mails(OWNER)).filter((m) => m.subject === 'Sam Signer viewed: Test agreement').length;
+  const start = await told();
+  assert.deepEqual((await seen()).views, []);
+  const owner = await enter(c.owner, OWNER);
+  assert.equal((await call('viewed', owner)).status, 200);
+  assert.deepEqual((await seen()).views, []); // your own visits do not count
+  assert.equal((await call('viewed', { link: c.other, session: owner.session })).body.code, 'signed_out');
+  const other = await enter(c.other, OTHER);
+  await Promise.all([call('viewed', other), call('viewed', other)]); // two tabs at once
+  assert.equal((await seen()).views.length, 1);
+  assert.equal(await told(), start + 1);
+  assert.match((await lastMail(OWNER)).text, /first visit[\s\S]*not signed it yet/);
+  later(20); await call('viewed', other);
+  later(20); await call('viewed', other); // still reading, so still one visit
+  assert.equal((await seen()).views.length, 1);
+  later(31); await call('viewed', other);
+  const after_ = await seen();
+  assert.equal(after_.views.length, 2);
+  assert.ok(after_.views[1] - after_.views[0] > 70 * 60_000);
+  assert.equal(await told(), start + 2);
+  assert.match((await lastMail(OWNER)).text, /visit number 2/);
+  assert.equal((await call('load', other)).body.views, undefined); // the other person is not shown the list
+});
+
+test('an unsent visit email does not get in the way of reading or signing', async () => {
+  admin = await login();
+  const c = await sentContract();
+  const other = await enter(c.other, OTHER);
+  process.env.SIGN_DEV_MAIL_FAILS = OWNER;
+  assert.equal((await call('viewed', other)).status, 200);
+  delete process.env.SIGN_DEV_MAIL_FAILS;
+  assert.equal((await signIt(other)).status, 200);
+});
+
 test('a failed email is reported and can be sent again', async () => {
   admin = await login();
   process.env.SIGN_DEV_MAIL_FAILS = OTHER;

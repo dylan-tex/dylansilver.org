@@ -99,8 +99,19 @@ function progress(c) {
   if (c.status === 'complete') return `${owner.name} and ${other.name}, finished ${niceDate(c.completedAt)}`;
   if (c.status === 'canceled') return `${other.name}, canceled ${niceDate(c.canceledAt)}`;
   if (c.status === 'declined') return `${other.name} declined.${c.declineReason ? ` Reason: ${c.declineReason}` : ''}`;
-  const part = (s, name) => `${name}: ${s.signedAt ? `signed ${niceDate(s.signedAt)}` : s.openedAt ? 'opened, not signed' : 'not opened yet'}`;
+  const seen = c.views.length > 1 ? `viewed ${c.views.length} times, not signed` : 'opened, not signed';
+  const part = (s, name) => `${name}: ${s.signedAt ? `signed ${niceDate(s.signedAt)}` : s.openedAt ? (s === other ? seen : 'opened, not signed') : 'not opened yet'}`;
   return `${part(other, other.name)}. ${part(owner, 'You')}. Link works until ${niceDate(c.expiresAt)}.`;
+}
+
+const dayAndTime = (t) => new Date(t).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+function visits(c) {
+  if (!c.views.length) return [];
+  const times = [...c.views].reverse();
+  const first = c.signers.other.name.split(' ')[0];
+  return [el('details', { className: 'meta visits' },
+    el('summary', { textContent: `${first} viewed it ${times.length === 1 ? 'once' : `${times.length} times`}, last ${dayAndTime(times[0])}` }),
+    el('ul', {}, ...times.map((t) => el('li', { textContent: dayAndTime(t) }))))];
 }
 
 function drawList() {
@@ -146,7 +157,7 @@ function drawList() {
       el('h2', { textContent: c.title }),
       el('span', { className: `status ${c.status}`, textContent: c.status === 'sent' && c.signers.other.signedAt ? 'Waiting for you' : STATUS[c.status] }),
       el('p', { className: 'meta', textContent: progress(c) }),
-      ...warnings, actions);
+      ...visits(c), ...warnings, actions);
   }));
 }
 
