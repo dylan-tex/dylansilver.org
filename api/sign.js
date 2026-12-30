@@ -107,6 +107,33 @@ async function noteMail(id, roles, sent) {
   return sent.every(Boolean);
 }
 
+/* ---------- the bell on the contracts page ---------- */
+
+// One small file, so checking for news every minute is a single cheap read.
+const NEWS_PATH = 'admin/news.json';
+
+// Never throws: a missing notification must not get in the way of reading or signing.
+async function addNews(record, type, extra = {}) {
+  try {
+    await changeJson(NEWS_PATH, (n) => {
+      const item = { type, id: record.id, title: record.title, who: record.signers.other.name, at: Date.now(), ...extra };
+      n.items = [item, ...n.items].slice(0, 50);
+    }, { create: { seenAt: 0, items: [] } });
+  } catch (error) {
+    console.error('sign: news not saved:', error.message);
+  }
+}
+
+async function readNews() {
+  const found = await readJson(NEWS_PATH);
+  if (found) return found.data;
+  // First time only: start with the visits that are already on record.
+  const items = (await listRecords()).flatMap((r) => (r.views || []).map((v, i) => (
+    { type: 'viewed', id: r.id, title: r.title, who: r.signers.other.name, at: v.at, visit: i + 1 }
+  ))).sort((a, b) => b.at - a.at).slice(0, 50);
+  return (await changeJson(NEWS_PATH, () => {}, { create: { seenAt: 0, items } })).data;
+}
+
 /* ---------- admin ---------- */
 
 const readCookie = (request, name) =>
@@ -166,6 +193,18 @@ const adminActions = {
     // Contracts sent before the guest sign-in existed, or whose note failed to save.
     for (const r of records) if (r.sentAt && !r.onGuestList) await addToGuestLists(r).catch((error) => console.error('sign: guest list:', error.message));
     return reply({ email: adminEmail(), contracts: records.map((r) => adminView(r, request)) });
+  },
+
+  async news() {
+    return reply(await readNews());
+  },
+
+  async 'news-seen'({ body }) {
+    const { data } = await changeJson(NEWS_PATH, (n) => {
+      const at = Number(body.at);
+      if (at > n.seenAt && at <= Date.now()) n.seenAt = at;
+    }, { create: { seenAt: 0, items: [] } });
+    return reply(data);
   },
 
   async upload({ request, url }) {
@@ -527,7 +566,7 @@ const signedInActions = {
       r.viewCount = (r.viewCount || 0) + 1;
       return true;
     });
-    if (isNew) await mail.mailViewed(data, `${siteUrl(request)}/sign/admin`);
+    if (isNew) await Promise.all([addNews(data, 'viewed', { visit: data.viewCount }), mail.mailViewed(data, `${siteUrl(request)}/sign/admin`)]);
     return reply({ ok: true });
   },
 
@@ -569,6 +608,7 @@ const signedInActions = {
         r.events.push({ type: 'completed', at: now });
       }
     });
+    if (role === 'other') await addNews(data, 'signed');
     // The signature is saved now. A problem with the emails must not look like a failed signature.
     try {
       if (data.status === 'complete') await deliver(data.id, ['owner', 'other']);
@@ -591,7 +631,7 @@ const signedInActions = {
       r.status = 'declined';
       r.declineReason = clean(body.reason, 500);
     });
-    await mail.mailDeclined(data);
+    await Promise.all([addNews(data, 'declined'), mail.mailDeclined(data)]);
     return reply({ ok: true });
   },
 };

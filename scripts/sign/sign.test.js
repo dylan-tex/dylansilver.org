@@ -354,6 +354,32 @@ test('every visit by the other person is kept with its time and emailed once', a
   assert.equal((await call('load', other)).body.views, undefined); // the other person is not shown the list
 });
 
+test('the bell: views, signatures and declines, newest first, until they are seen', async () => {
+  admin = await login();
+  const a = await sentContract();
+  const b = await sentContract();
+  const bell = async () => (await call('news', {}, { cookie: admin })).body;
+  await call('news-seen', { at: Date.now() }, { cookie: admin });
+  assert.equal((await call('news')).body.code, 'signed_out');
+  assert.equal((await call('news-seen', { at: 1 })).body.code, 'signed_out');
+  const [sam, sam2] = [await enter(a.other, OTHER), await enter(b.other, OTHER)];
+  const fresh = async () => { const n = await bell(); return n.items.filter((i) => i.at > n.seenAt).map((i) => `${i.type} ${i.id === a.id ? 'a' : 'b'}${i.visit || ''}`); };
+  assert.deepEqual(await fresh(), []);
+  later(1); await call('viewed', sam); await call('viewed', sam);
+  later(40); await call('viewed', sam);
+  later(1); await signIt(sam);
+  later(1); assert.equal((await call('decline', { ...sam2, reason: 'No thanks' })).status, 200);
+  assert.deepEqual(await fresh(), ['declined b', 'signed a', 'viewed a2', 'viewed a1']);
+  later(1); await signIt(await enter(a.owner, OWNER)); // your own signature is not news
+  const newest = (await bell()).items[0];
+  assert.equal(newest.who, 'Sam Signer');
+  await call('news-seen', { at: newest.at }, { cookie: admin });
+  assert.deepEqual(await fresh(), []);
+  await call('news-seen', { at: 5 }, { cookie: admin }); // never goes back
+  await call('news-seen', { at: Date.now() + 9e9 }, { cookie: admin }); // or ahead
+  assert.equal((await bell()).seenAt, newest.at);
+});
+
 test('an unsent visit email does not get in the way of reading or signing', async () => {
   admin = await login();
   const c = await sentContract();

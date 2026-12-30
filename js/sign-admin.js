@@ -6,10 +6,14 @@ let pages = [];
 let placing = null;
 let saveTimer = 0;
 let saving = Promise.resolve();
+let news = { seenAt: 0, items: [] };
+const isNew = (n) => n.at > news.seenAt;
+const openVisits = new Set(); // which visit lists are unfolded, so a refresh keeps them open
 
 function show(view) {
   for (const id of ['view-login', 'view-list', 'view-edit']) $(id).hidden = id !== view;
-  $('logout').hidden = view === 'view-login';
+  $('logout').hidden = $('bell').hidden = view === 'view-login';
+  if (view === 'view-login') closeBell();
   showWelcome(view === 'view-login');
 }
 
@@ -85,8 +89,9 @@ function notice(text) {
 }
 
 async function loadList(text) {
-  const data = await api('list');
+  const [data, latest] = await Promise.all([api('list'), api('news')]);
   contracts = data.contracts;
+  setNews(latest);
   $('who').textContent = `Signed in as ${data.email}`;
   notice(text);
   drawList();
@@ -109,8 +114,9 @@ function visits(c) {
   if (!c.views.length) return [];
   const times = [...c.views].reverse();
   const first = c.signers.other.name.split(' ')[0];
-  return [el('details', { className: 'meta visits' },
-    el('summary', { textContent: `${first} viewed it ${times.length === 1 ? 'once' : `${times.length} times`}, last ${dayAndTime(times[0])}` }),
+  const fresh = news.items.filter((n) => n.id === c.id && n.type === 'viewed' && isNew(n)).length;
+  return [el('details', { className: 'meta visits', open: openVisits.has(c.id), ontoggle: (e) => openVisits[e.target.open ? 'add' : 'delete'](c.id) },
+    el('summary', { textContent: `${first} viewed it ${times.length === 1 ? 'once' : `${times.length} times`}, last ${dayAndTime(times[0])}` }, ...(fresh ? [el('span', { className: 'new-tag', textContent: `${fresh} new` })] : [])),
     el('ul', {}, ...times.map((t) => el('li', { textContent: dayAndTime(t) }))))];
 }
 
@@ -159,6 +165,72 @@ function drawList() {
       el('p', { className: 'meta', textContent: progress(c) }),
       ...visits(c), ...warnings, actions);
   }));
+}
+
+/* ---------- notifications ---------- */
+
+function setNews(latest) {
+  news = latest;
+  const fresh = news.items.filter(isNew).length;
+  const showCount = fresh > 0 && $('bell-list').hidden;
+  $('bell-count').hidden = !showCount;
+  $('bell-count').textContent = fresh > 9 ? '9+' : fresh;
+  $('bell-button').setAttribute('aria-label', showCount ? `Notifications, ${fresh} new` : 'Notifications');
+  $('bell-empty').hidden = news.items.length > 0;
+  $('bell-items').replaceChildren(...news.items.map((n) => el('li', { className: isNew(n) ? 'new' : '' },
+    el('strong', { textContent: `${n.who} ${n.type} your contract` }),
+    el('small', { textContent: n.title }),
+    el('small', { textContent: `${n.type === 'viewed' ? (n.visit === 1 ? 'First visit, ' : `Visit ${n.visit}, `) : ''}${dayAndTime(n.at)}` }))));
+}
+
+function openBell() {
+  $('bell-list').hidden = false;
+  $('bell-button').setAttribute('aria-expanded', 'true');
+  setNews(news); // the red number goes, the blue dots stay until the list is closed
+  const newest = news.items[0];
+  if (newest && isNew(newest)) api('news-seen', { at: newest.at }).catch(() => {});
+}
+function closeBell() {
+  if ($('bell-list').hidden) return;
+  $('bell-list').hidden = true;
+  $('bell-button').setAttribute('aria-expanded', 'false');
+  if (news.items[0]) news.seenAt = Math.max(news.seenAt, news.items[0].at);
+  setNews(news);
+  drawList();
+}
+$('bell-button').onclick = () => ($('bell-list').hidden ? openBell() : closeBell());
+document.addEventListener('pointerdown', (e) => { if (!$('bell').contains(e.target)) closeBell(); });
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || $('bell-list').hidden) return;
+  closeBell();
+  $('bell-button').focus();
+});
+
+// Looks for news once a minute, but only while the page is in view and in use.
+const MINUTE = 60_000;
+let checkedAt = Date.now();
+let usedAt = Date.now();
+async function checkNews() {
+  if ($('bell').hidden || !$('bell-list').hidden || document.hidden) return;
+  if (Date.now() - checkedAt < MINUTE - 1000 || Date.now() - usedAt > 30 * MINUTE) return;
+  checkedAt = Date.now();
+  try {
+    const latest = await api('news');
+    if (!$('bell-list').hidden || (latest.items[0]?.at === news.items[0]?.at && latest.seenAt === news.seenAt)) return;
+    setNews(latest);
+    if ($('view-list').hidden) return;
+    const list = (await api('list')).contracts;
+    if ($('view-list').hidden) return;
+    contracts = list;
+    drawList();
+  } catch (error) {
+    signedOut(error); // anything else can wait for the next minute
+  }
+}
+setInterval(checkNews, MINUTE);
+document.addEventListener('visibilitychange', () => { usedAt = Date.now(); checkNews(); });
+for (const type of ['pointermove', 'keydown', 'scroll']) {
+  addEventListener(type, () => { const away = Date.now() - usedAt > 30 * MINUTE; usedAt = Date.now(); if (away) checkNews(); }, { passive: true });
 }
 
 /* ---------- adding a PDF ---------- */

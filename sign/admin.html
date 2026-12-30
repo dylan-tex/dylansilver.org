@@ -12,6 +12,17 @@
     <header class="bar">
         <span class="brand"><b>Dotted Line</b><small>a Dylan Silver service</small></span>
         <div class="bar-title"><span id="who"></span></div>
+        <div class="bell" id="bell" hidden>
+            <button class="btn btn-quiet" id="bell-button" type="button" aria-expanded="false" aria-controls="bell-list" aria-label="Notifications">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+                <span class="bell-count" id="bell-count" aria-hidden="true" hidden></span>
+            </button>
+            <section class="bell-list" id="bell-list" aria-labelledby="bell-title" hidden>
+                <h2 id="bell-title">Notifications</h2>
+                <ul id="bell-items"></ul>
+                <p class="bell-empty" id="bell-empty">Nothing yet. You'll see it here when someone views, signs or declines a contract.</p>
+            </section>
+        </div>
         <button class="btn btn-quiet" id="logout" type="button" hidden>Sign out</button>
     </header>
 

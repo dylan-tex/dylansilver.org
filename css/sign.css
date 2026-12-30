@@ -46,6 +46,23 @@ p { margin-bottom: 1rem; overflow-wrap: anywhere; }
 .bar .btn-quiet:hover { background: #333; }
 .bar :focus-visible { outline-color: #8cc4ff; }
 
+/* notifications on the contracts page */
+.bell { position: relative; flex-shrink: 0; }
+.bell .btn { position: relative; padding: 0; width: 46px; height: 46px; display: grid; place-items: center; }
+.bell-count { position: absolute; top: -8px; right: -8px; min-width: 22px; padding: 0 5px; border-radius: 11px; background: #d92d20; color: #fff; font-size: .8rem; font-weight: 700; line-height: 22px; text-align: center; }
+.bell-list { position: absolute; right: 0; top: calc(100% + 10px); width: 380px; max-height: calc(100dvh - 110px); overflow-y: auto; background: #fff; color: var(--text); border-radius: 8px; box-shadow: 0 10px 34px rgb(0 0 0 / 28%); }
+.bell-list h2 { font-size: 1rem; margin: 0; padding: .8rem 1.1rem; border-bottom: 1px solid var(--line); }
+.bell-list ul { list-style: none; }
+.bell-list li { position: relative; padding: .75rem 1.1rem .75rem 2.1rem; border-top: 1px solid var(--line); line-height: 1.4; }
+.bell-list li:first-child { border-top: 0; }
+.bell-list li.new { background: #f0f6fe; }
+.bell-list li.new::before { content: ''; position: absolute; left: .95rem; top: 1.15rem; width: 9px; height: 9px; border-radius: 50%; background: var(--blue); }
+.bell-list strong { color: var(--ink); font-weight: 600; }
+.bell-list small { display: block; font-size: .85rem; color: var(--muted); overflow-wrap: anywhere; }
+.bell-empty { margin: 0; padding: .9rem 1.1rem; font-size: .9rem; color: var(--muted); }
+.new-tag { display: inline-block; margin-left: .5rem; padding: .22rem .42rem; border-radius: 4px; background: var(--blue); color: #fff; font-size: .74rem; font-weight: 700; line-height: 1; vertical-align: 1px; }
+@media (max-width: 560px) { .bell-list { position: fixed; left: 1rem; right: 1rem; top: 86px; width: auto; } }
+
 /* controls */
 .btn {
     font: inherit; font-weight: 600; border-radius: 6px; border: 1px solid transparent; padding: .65rem 1.15rem;
