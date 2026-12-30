@@ -331,6 +331,137 @@ test('spots land where they were placed on turned and cropped pages', async () =
   }
 });
 
+/* ---------- signing in with an email ---------- */
+
+async function guestIn(email) {
+  assert.deepEqual((await call('guest-code', { email })).body, { ok: true });
+  const res = await call('guest-login', { email, code: (await lastMail(email.toLowerCase())).code });
+  assert.equal(res.status, 200, JSON.stringify(res.body));
+  assert.match(res.headers.get('set-cookie'), /^sign_guest=.*HttpOnly; Secure; SameSite=Strict/);
+  return res.headers.get('set-cookie').split(';')[0];
+}
+async function sendTo(name, email, title) {
+  const { id } = (await call('upload', { name: 'x.pdf' }, { cookie: admin, raw: pdf })).body.contract;
+  await call('save', { id, title, signers: { ...people, other: { name, email } }, fields: FIELDS }, { cookie: admin });
+  return { id, send: () => call('send', { id }, { cookie: admin }) };
+}
+
+test('only an email that was sent a contract gets a code, and the page never says which', async () => {
+  admin = await login();
+  const draft = await sendTo('Dana Draft', 'dana@example.com', 'Not sent yet');
+  await (await sendTo('Known Person', 'Known@Example.com', 'Sent one')).send();
+  const count = (await mails()).length;
+  const files = async () => (await readdir(join(process.env.SIGN_DEV_DIR, 'files/guests'))).length;
+  const before_ = await files();
+  const known = await call('guest-code', { email: 'known@example.com' });
+  assert.equal((await mails()).length, count + 1);
+  for (const email of ['stranger@example.com', 'dana@example.com', 'known+1@example.com', 'nown@example.com']) {
+    const res = await call('guest-code', { email });
+    assert.deepEqual([res.status, res.body], [known.status, known.body], email);
+  }
+  assert.deepEqual((await call('guest-code', { email: 'known@example.com' })).body, known.body, 'asking twice looks the same too');
+  assert.equal((await mails()).length, count + 1, 'nobody else was emailed');
+  assert.equal(await files(), before_, 'strangers leave nothing behind');
+  const wrong = await call('guest-login', { email: 'known@example.com', code: 'x' });
+  for (const email of ['stranger@example.com', 'dana@example.com', 'not an email', '']) assert.deepEqual((await call('guest-login', { email, code: '123456' })).body, wrong.body);
+  assert.equal((await call('guest-code', { email: 'a@b.com, c@d.com' })).status, 400);
+  assert.equal((await draft.send()).status, 200);
+  await guestIn('Dana@Example.com');
+});
+
+test('a guest code only fits its own email, once, for 10 minutes, with 5 tries', async () => {
+  admin = await login();
+  const c = await sentContract();
+  const [a, b] = ['anna@example.com', 'ben@example.com'];
+  for (const [name, email] of [['Anna', a], ['Ben', b]]) await (await sendTo(name, email, name)).send();
+  const ask = async (email) => { later(2); await call('guest-code', { email }); return (await lastMail(email)).code; };
+  const tryIt = async (email, code) => (await call('guest-login', { email, code })).status;
+  let code = await ask(a);
+  await ask(b);
+  assert.equal(await tryIt(b, code), 400, "Anna's code does not open Ben's list");
+  assert.equal(await tryIt(a, code), 200);
+  assert.equal(await tryIt(a, code), 400, 'used');
+  code = await ask(a);
+  later(11);
+  assert.equal(await tryIt(a, code), 400, 'too old');
+  code = await ask(a);
+  const bad = code === '111111' ? '222222' : '111111';
+  await Promise.all(Array.from({ length: 5 }, () => tryIt(a, bad)));
+  for (let i = 0; i < 5; i += 1) await tryIt(a, bad);
+  assert.equal(await tryIt(a, code), 400, 'locked');
+  const sent = (await mails(a)).length;
+  for (let i = 0; i < 14; i += 1) { later(2); await call('guest-code', { email: a }); }
+  assert.equal((await mails(a)).length, sent + 7, 'ten a day');
+  const g = await ask(OTHER);
+  await call('code', { link: c.other });
+  assert.equal((await call('verify', { link: c.other, code: g })).status, 400, 'a sign-in code is not a contract code');
+});
+
+test('each person sees and opens only their own contracts', async () => {
+  admin = await login();
+  const mine = await sendTo('Mia', 'mia@example.com', 'For Mia'); await mine.send();
+  const his = await sendTo('Noah', 'noah@example.com', 'For Noah'); await his.send();
+  await sendTo('Mia', 'mia@example.com', 'Unsent draft');
+  const cookie = await guestIn('mia@example.com');
+  const { body } = await call('guest-list', {}, { cookie });
+  assert.equal(body.email, 'mia@example.com');
+  assert.deepEqual(body.contracts.map((c) => c.title), ['For Mia']);
+  assert.ok(!JSON.stringify(body).includes('noah') && !JSON.stringify(body).includes(OWNER));
+  for (const action of ['guest-open', 'guest-file']) {
+    for (const id of [his.id, 'a'.repeat(24), '../x', undefined]) assert.equal((await call(action, { id }, { cookie })).status, 404, `${action} ${id}`);
+  }
+  for (const bad of [undefined, 'sign_guest=', `${cookie}x`, admin.replace('sign_admin', 'sign_guest'), admin]) {
+    for (const action of ['guest-list', 'guest-open', 'guest-file']) assert.equal((await call(action, { id: mine.id }, { cookie: bad })).status, 401);
+  }
+  for (const c of [cookie, cookie.replace('sign_guest', 'sign_admin')]) assert.equal((await call('list', {}, { cookie: c })).status, 401, 'a guest is never the admin');
+  const opened = (await call('guest-open', { id: mine.id }, { cookie })).body;
+  assert.equal((await call('load', { link: opened.link.replace(mine.id, his.id), session: opened.session })).status, 404);
+  assert.match((await call('guest-logout', {}, { cookie })).headers.get('set-cookie'), /Max-Age=0/);
+  later(121);
+  assert.equal((await call('guest-list', {}, { cookie })).status, 401, 'signed out after 2 hours');
+});
+
+test('a guest can sign from the list and get the signed copy later', async () => {
+  admin = await login();
+  const c = await sendTo('Gia Guest', 'gia@example.com', 'Guest deal'); await c.send();
+  const cookie = await guestIn('gia@example.com');
+  assert.equal((await call('guest-file', { id: c.id }, { cookie })).body.code, 'not_complete');
+  const who = (await call('guest-open', { id: c.id }, { cookie })).body;
+  assert.equal((await call('load', who)).body.me.email, 'gia@example.com');
+  assert.equal((await signIt(who, { typedName: 'Gia Guest' })).status, 200);
+  const owner = await guestIn(OWNER);
+  assert.equal((await call('guest-list', {}, { cookie: owner })).body.contracts[0].status, 'sent');
+  assert.equal((await signIt((await call('guest-open', { id: c.id }, { cookie: owner })).body)).body.status, 'complete');
+  later(20 * 24 * 60);
+  const back = await guestIn('gia@example.com');
+  assert.equal((await call('guest-list', {}, { cookie: back })).body.contracts[0].status, 'complete');
+  admin = await login();
+  const copy = (await call('guest-file', { id: c.id }, { cookie: back })).body;
+  assert.equal(sha256(copy), sha256((await call('file', { id: c.id, kind: 'signed' }, { cookie: admin })).body));
+  assert.equal((await call('guest-open', { id: c.id }, { cookie: back })).body.code, 'expired');
+  const d = await sendTo('Gia Guest', 'gia@example.com', 'Dropped'); await d.send();
+  await call('cancel', { id: d.id }, { cookie: admin });
+  assert.equal((await call('guest-open', { id: d.id }, { cookie: back })).body.code, 'canceled');
+});
+
+test('contracts sent before the sign-in page existed are added by opening the contracts page', async () => {
+  admin = await login();
+  const c = await sendTo('Old Olga', 'olga@example.com', 'Old one'); await c.send();
+  const { guestKey } = await import('../../api/_sign/security.js');
+  const at = (p) => join(process.env.SIGN_DEV_DIR, 'files', p);
+  const record = JSON.parse(await readFile(at(`contracts/${c.id}/record.json`), 'utf8'));
+  delete record.onGuestList;
+  await writeFile(at(`contracts/${c.id}/record.json`), JSON.stringify(record));
+  await rm(at(`guests/${guestKey('olga@example.com')}.json`));
+  const count = (await mails('olga@example.com')).length;
+  await call('guest-code', { email: 'olga@example.com' });
+  assert.equal((await mails('olga@example.com')).length, count);
+  await call('list', {}, { cookie: admin });
+  await call('list', {}, { cookie: admin });
+  const cookie = await guestIn('olga@example.com');
+  assert.deepEqual((await call('guest-list', {}, { cookie })).body.contracts.map((x) => x.id), [c.id]);
+});
+
 test('labels of compressed files still match when saving', async () => {
   const { plainEtag } = await import('../../api/_sign/store.js');
   assert.equal(plainEtag('W/"abc"'), '"abc"');

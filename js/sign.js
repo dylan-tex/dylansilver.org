@@ -6,15 +6,23 @@ let session = '';
 try { session = sessionStorage.getItem(storeKey) || ''; } catch { /* private mode */ }
 let doc;
 
-function show(view, welcome = view === 'view-code') {
-  for (const id of ['view-message', 'view-code', 'view-doc']) $(id).hidden = id !== view;
+// Remembers that this browser signed in with an email. The sign-in itself is a cookie scripts can't read.
+const guest = {
+  get on() { try { return localStorage.getItem('sign:guest') === 'yes'; } catch { return false; } },
+  set on(yes) { try { if (yes) localStorage.setItem('sign:guest', 'yes'); else localStorage.removeItem('sign:guest'); } catch { /* private mode */ } },
+};
+
+function show(view, welcome = ['view-code', 'view-guest'].includes(view)) {
+  for (const id of ['view-message', 'view-code', 'view-guest', 'view-list', 'view-doc']) $(id).hidden = id !== view;
+  $('logout').hidden = view !== 'view-list';
+  $('all').hidden = !guest.on;
   const signing = view === 'view-doc' && doc?.status === 'sent' && !doc.me.signedAt;
   $('dock').hidden = !signing;
   $('download').hidden = view !== 'view-doc';
   showWelcome(welcome);   // the video is only there before the contract opens
 }
 
-function message(title, text, button, welcome = false) {
+function message(title, text, button) {
   $('message-title').textContent = title;
   $('message-text').textContent = text;
   $('message-button').hidden = !button;
@@ -22,7 +30,7 @@ function message(title, text, button, welcome = false) {
     $('message-button').textContent = button.label;
     $('message-button').onclick = button.run;
   }
-  show('view-message', welcome);
+  show('view-message');
 }
 
 const CLOSED = ['bad_link', 'canceled', 'declined', 'expired', 'not_found'];
@@ -30,7 +38,7 @@ const TITLES = { canceled: 'Contract canceled', declined: 'Contract declined', e
 
 function problem(error) {
   if (!(error instanceof ApiError)) console.error(error);
-  if (CLOSED.includes(error.code)) message(TITLES[error.code] || 'This link does not work', error.message);
+  if (CLOSED.includes(error.code)) message(TITLES[error.code] || 'This link does not work', error.message, { label: guest.on ? 'See all your contracts' : 'Sign in with your email', run: goToList });
   else message('We could not open your contract', error instanceof ApiError ? error.message : 'Something went wrong. Please try again.', { label: 'Try again', run: start });
 }
 
@@ -65,6 +73,99 @@ $('code-form').onsubmit = (event) => {
     await openDocument();
   });
 };
+
+/* ---------- signing in with an email ---------- */
+
+const goToList = () => { location.hash = ''; };   // reloads the page, see the end of this file
+
+function askForEmail(error = '') {
+  guest.on = false;
+  $('guest-text').textContent = "Enter the email address your contract was sent to. We'll email you a one-time code.";
+  $('guest-form').hidden = false;
+  $('guest-code-form').hidden = true;
+  $('guest-error').textContent = error;
+  show('view-guest');
+}
+
+let sentAt = 0;
+async function sendGuestCode() {
+  const email = $('guest-email').value.trim();
+  if (!email || !$('guest-email').checkValidity()) throw new ApiError('Enter your email address, like name@example.com.');
+  const left = Math.ceil((sentAt + 60_000 - Date.now()) / 1000);
+  if (!$('guest-code-form').hidden && left > 0) throw new ApiError(`You can ask for a new code in ${left} seconds.`);
+  await api('guest-code', { email });
+  sentAt = Date.now();
+  $('guest-text').textContent = `If ${email} has a contract here, a code is on its way. It works for 10 minutes. If you don't see it, check your spam folder.`;
+  $('guest-form').hidden = true;
+  $('guest-code-form').hidden = false;
+  $('guest-code').value = '';
+  $('guest-code').focus();
+}
+$('guest-form').onsubmit = (event) => {
+  event.preventDefault();
+  busy($('guest-form').querySelector('[type=submit]'), $('guest-error'), sendGuestCode);
+};
+$('guest-again').onclick = () => busy($('guest-again'), $('guest-error'), sendGuestCode);
+$('guest-change').onclick = () => { askForEmail(); $('guest-email').focus(); };
+$('guest-code').oninput = () => { $('guest-code').value = $('guest-code').value.replace(/\D/g, ''); };
+$('guest-code-form').onsubmit = (event) => {
+  event.preventDefault();
+  busy($('guest-code-form').querySelector('[type=submit]'), $('guest-error'), async () => {
+    if ($('guest-code').value.length !== 6) throw new ApiError('Enter the 6 numbers from the email.');
+    await api('guest-login', { email: $('guest-email').value.trim(), code: $('guest-code').value });
+    guest.on = true;
+    await showList();
+  });
+};
+
+function where(c) {
+  if (c.status === 'complete') return `Signed by everyone on ${niceDate(c.completedAt)}`;
+  if (c.status === 'canceled') return `Canceled on ${niceDate(c.canceledAt)}`;
+  if (c.status === 'declined') return c.role === 'other' ? 'You declined this contract' : `${c.them} declined this contract`;
+  if (c.status === 'expired') return c.role === 'other' ? `Expired. Ask ${c.them} to send it again.` : 'Expired';
+  return c.signedAt ? `You signed on ${niceDate(c.signedAt)}. Waiting for ${c.them}.` : `Waiting for your signature. Sign by ${niceDate(c.expiresAt)}.`;
+}
+
+async function showList() {
+  const { email, contracts } = await api('guest-list');
+  const el = (tag, props, ...inside) => { const node = Object.assign(document.createElement(tag), props); node.append(...inside); return node; };
+  $('guest-who').textContent = `Signed in as ${email}`;
+  $('empty').hidden = contracts.length > 0;
+  $('contracts').hidden = !contracts.length;
+  $('contracts').replaceChildren(...contracts.map((c) => {
+    const todo = c.status === 'sent' && !c.signedAt;
+    const row = el('li', {}, el('h2', { textContent: c.title }),
+      el('p', { className: 'meta', textContent: `${c.role === 'other' ? 'From' : 'With'} ${c.them}, sent ${niceDate(c.sentAt)}` }),
+      el('p', { className: `meta${todo ? ' todo' : ''}`, textContent: where(c) }));
+    const label = todo ? 'Read and sign' : c.status === 'sent' ? 'Open' : c.status === 'complete' ? 'Download signed copy' : '';
+    if (label) {
+      const button = el('button', { type: 'button', className: `btn ${todo ? 'btn-main' : 'btn-quiet'}`, textContent: label });
+      button.setAttribute('aria-label', `${label}: ${c.title}`);
+      button.onclick = () => busy(button, $('list-error'), async () => {
+        try {
+          if (c.status === 'complete') { saveFile(await apiFile('guest-file', { id: c.id })); return; }
+          const opened = await api('guest-open', { id: c.id });
+          try { sessionStorage.setItem(`sign:${opened.link.split('.').slice(0, 2).join('.')}`, opened.session); } catch { /* private mode: it asks for a code */ }
+          location.hash = opened.link;
+        } catch (error) {
+          if (error.code !== 'signed_out') throw error;
+          askForEmail(error.message);
+        }
+      });
+      row.append(el('div', { className: 'go' }, button));
+    }
+    return row;
+  }));
+  $('list-error').textContent = '';
+  show('view-list');
+}
+$('all').onclick = goToList;
+$('logout').onclick = () => busy($('logout'), $('list-error'), async () => {
+  await api('guest-logout');
+  guest.on = false;
+  try { sessionStorage.clear(); } catch { /* private mode */ }
+  location.reload();
+});
 
 /* ---------- the contract ---------- */
 
@@ -255,7 +356,7 @@ $('decline-form').onsubmit = (event) => {
   busy(event.submitter || $('decline-form').querySelector('[type=submit]'), $('decline-error'), async () => {
     await api('decline', { link, session, reason: $('reason').value });
     $('decline-sheet').close();
-    message('Contract declined', `We told ${doc.them.name}. There is nothing else you need to do.`);
+    message('Contract declined', `We told ${doc.them.name}. There is nothing else you need to do.`, guest.on && { label: 'See all your contracts', run: goToList });
   });
 };
 
@@ -263,7 +364,13 @@ $('decline-form').onsubmit = (event) => {
 
 async function start() {
   if (!link) {
-    message('Welcome to Dotted Line', 'Open the link from your email to read and sign your contract. It is private to you, so this page only works with that link.', null, true);
+    if (!guest.on) { askForEmail(); return; }
+    try {
+      await showList();
+    } catch (error) {
+      if (error.code === 'signed_out') askForEmail(error.message);
+      else message('We could not open your contracts', error instanceof ApiError ? error.message : 'Something went wrong. Please try again.', { label: 'Try again', run: start });
+    }
     return;
   }
   try {

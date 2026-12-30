@@ -148,6 +148,14 @@ button.box:hover { background: rgb(0 102 204 / 22%); }
 .notice { background: #e6f4ea; border: 1px solid #a9d5b5; color: #164a26; padding: .7rem 1rem; border-radius: 6px; }
 .empty { text-align: center; color: var(--muted); padding: 2rem 0; }
 
+/* the signer's list */
+#view-list > h1 { margin-bottom: .1rem; }
+.contracts .meta { margin: 0; }
+.contracts .todo { color: var(--blue-dark); font-weight: 600; }
+.contracts .go { grid-column: 2; grid-row: 1 / 4; align-self: center; }
+.all { align-self: flex-start; margin: .5rem 0 -.6rem clamp(.5rem, 2vw, 1.5rem); }
+@media (max-width: 560px) { .contracts .go { grid-column: 1 / -1; grid-row: auto; margin-top: .6rem; } .contracts .go .btn { width: 100%; } }
+
 /* admin editor */
 .editor { display: grid; grid-template-columns: 330px minmax(0, 1fr); align-items: start; }
 .panel { background: #fff; padding: .8rem 1.3rem 1.3rem; position: sticky; top: 76px; height: calc(100dvh - 76px); overflow: auto; border-right: 1px solid var(--line); }

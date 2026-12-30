@@ -74,6 +74,7 @@ export const mailInvite = (record, role, url, until) => {
       `Hi ${me.name},`,
       role === 'owner' ? `"${record.title}" is ready for you to sign. ${them.name} got a link too.` : `${them.name} sent you "${record.title}" to read and sign.`,
       `Use the button below, then enter the code we email you. The link is only for you and works until ${until}.`,
+      `You can also sign in any time at dylansilver.org/sign with ${me.email}.`,
     ],
     button: { label: 'Read and sign', url },
   });

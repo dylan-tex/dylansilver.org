@@ -16,6 +16,7 @@
             <span id="doc-sub"></span>
         </div>
         <button class="btn btn-quiet" id="download" type="button" hidden>Download a copy</button>
+        <button class="btn btn-quiet" id="logout" type="button" hidden>Sign out</button>
     </header>
 
     <main id="main">
@@ -38,12 +39,39 @@
             <p class="error" id="code-error" role="alert"></p>
         </section>
 
+        <section class="card" id="view-guest" hidden>
+            <h1>Sign in to Dotted Line</h1>
+            <p id="guest-text">Enter the email address your contract was sent to. We'll email you a one-time code.</p>
+            <form id="guest-form" novalidate>
+                <label for="guest-email">Email address</label>
+                <input id="guest-email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="200" required>
+                <button class="btn btn-main" type="submit">Email me a code</button>
+            </form>
+            <form id="guest-code-form" hidden novalidate>
+                <label for="guest-code">6-digit code</label>
+                <input id="guest-code" class="code-input" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" required>
+                <button class="btn btn-main" type="submit">Sign in</button>
+                <button class="link" id="guest-again" type="button">Send a new code</button>
+                <button class="link" id="guest-change" type="button">Use a different email</button>
+            </form>
+            <p class="error" id="guest-error" role="alert"></p>
+        </section>
+
+        <section class="wide" id="view-list" hidden>
+            <h1>Your contracts</h1>
+            <p id="guest-who"></p>
+            <p class="error" id="list-error" role="alert"></p>
+            <ul class="contracts" id="contracts"></ul>
+            <p class="empty" id="empty" hidden>Nothing to sign right now.</p>
+        </section>
+
         <section class="hello" id="hello" aria-label="A welcome from Dylan Silver" hidden>
             <img src="/images/dotted-line-thumbnail.jpg" alt="" width="1280" height="720">
             <button class="hello-play" id="hello-play" type="button" aria-label="Watch my welcome"><span></span></button>
         </section>
 
         <section id="view-doc" hidden>
+            <button class="link all" id="all" type="button" hidden>← All contracts</button>
             <div class="banner" id="banner" role="status" hidden></div>
             <div class="pages" id="pages" aria-label="Contract pages"></div>
         </section>

@@ -98,16 +98,21 @@ export function makeSession(subject, hours) {
   const body = Buffer.from(JSON.stringify({ s: subject, e: Date.now() + hours * 3_600_000 })).toString('base64url');
   return `${body}.${mac('session', body)}`;
 }
-export function readSession(value, subject) {
+// Who a session belongs to, or null if it was changed or has ended.
+export function sessionSubject(value) {
   const [body, sig] = String(value || '').split('.');
-  if (!body || !sig || !same(sig, mac('session', body))) return false;
+  if (!body || !sig || !same(sig, mac('session', body))) return null;
   try {
     const { s, e } = JSON.parse(Buffer.from(body, 'base64url').toString());
-    return s === subject && Date.now() < e;
+    return Date.now() < e ? s : null;
   } catch {
-    return false;
+    return null;
   }
 }
+export const readSession = (value, subject) => sessionSubject(value) === subject;
+
+// The file name for one person's list of contracts, without their email in it.
+export const guestKey = (email) => mac('guest', email.toLowerCase()).slice(0, 32);
 
 export const isEmail = (v) => typeof v === 'string' && v.length <= 200 && /^[A-Za-z0-9._%+'-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/.test(v);
 export const maskEmail = (email) => {

@@ -9,7 +9,7 @@
 // Everything is a POST with {action, ...}. "upload" sends the PDF itself.
 import {
   SignError, newId, isId, sha256, linkFor, parseLink, checkLinkEmail, issueCode, tryCode, throwForCode,
-  makeSession, readSession, isEmail, maskEmail,
+  makeSession, readSession, sessionSubject, guestKey, isEmail, maskEmail,
 } from './_sign/security.js';
 import {
   isLocal, readFileBytes, writeFileBytes, recordPath, readJson, changeJson, createRecord, listRecords, removeContract,
@@ -109,13 +109,13 @@ async function noteMail(id, roles, sent) {
 
 /* ---------- admin ---------- */
 
-const cookieName = 'sign_admin';
-function isAdmin(request) {
-  const found = (request.headers.get('cookie') || '').split(/;\s*/).find((c) => c.startsWith(`${cookieName}=`));
-  return Boolean(found) && readSession(found.slice(cookieName.length + 1), `admin:${adminEmail()}`);
-}
-const cookie = (value, seconds) =>
-  `${cookieName}=${value}; Path=/api/sign; HttpOnly; Secure; SameSite=Strict; Max-Age=${seconds}`;
+const readCookie = (request, name) =>
+  (request.headers.get('cookie') || '').split(/;\s*/).find((c) => c.startsWith(`${name}=`))?.slice(name.length + 1);
+const cookie = (name, value, seconds) =>
+  `${name}=${value}; Path=/api/sign; HttpOnly; Secure; SameSite=Strict; Max-Age=${seconds}`;
+const ADMIN_COOKIE = 'sign_admin';
+const GUEST_COOKIE = 'sign_guest';
+const isAdmin = (request) => readSession(readCookie(request, ADMIN_COOKIE), `admin:${adminEmail()}`);
 
 function adminView(record, request) {
   const signer = (role) => {
@@ -151,7 +151,10 @@ const mustBeDraft = (record) => {
 
 const adminActions = {
   async list({ request }) {
-    return reply({ email: adminEmail(), contracts: (await listRecords()).map((r) => adminView(r, request)) });
+    const records = await listRecords();
+    // Contracts sent before the guest sign-in existed, or whose note failed to save.
+    for (const r of records) if (r.sentAt && !r.onGuestList) await addToGuestLists(r).catch((error) => console.error('sign: guest list:', error.message));
+    return reply({ email: adminEmail(), contracts: records.map((r) => adminView(r, request)) });
   },
 
   async upload({ request, url }) {
@@ -214,6 +217,7 @@ const adminActions = {
       r.expiresAt = now + LINK_DAYS * 86_400_000;
       r.events.push({ type: 'sent', at: now });
     });
+    await addToGuestLists(data).catch((error) => console.error('sign: guest list:', error.message));   // tried again when the contracts page opens
     return reply(await invite(data, ['other', 'owner'], request));
   },
 
@@ -266,7 +270,7 @@ const adminActions = {
   },
 
   async logout() {
-    return reply({ ok: true }, 200, { 'Set-Cookie': cookie('', 0) });
+    return reply({ ok: true }, 200, { 'Set-Cookie': cookie(ADMIN_COOKIE, '', 0) });
   },
 };
 
@@ -303,7 +307,7 @@ const openActions = {
       return outcome;
     }, { create: {} });
     throwForCode(result);
-    return reply({ ok: true }, 200, { 'Set-Cookie': cookie(makeSession(`admin:${adminEmail()}`, ADMIN_HOURS), ADMIN_HOURS * 3600) });
+    return reply({ ok: true }, 200, { 'Set-Cookie': cookie(ADMIN_COOKIE, makeSession(`admin:${adminEmail()}`, ADMIN_HOURS), ADMIN_HOURS * 3600) });
   },
 };
 
@@ -381,6 +385,107 @@ const signerActions = {
     });
     throwForCode(result);
     return reply({ session: makeSession(signerSubject(data, role), SIGNER_HOURS) });
+  },
+};
+
+/* ---------- signing in with an email, to see every contract at once ---------- */
+
+// One small file per person says which contracts are theirs. It is written when a
+// contract is sent, so an unknown email costs one read and never a search.
+const guestPath = (email) => `guests/${guestKey(email)}.json`;
+
+async function addToGuestLists(record) {
+  for (const role of ['owner', 'other']) {
+    await changeJson(guestPath(record.signers[role].email), (g) => {
+      if (!g.contracts.some((c) => c.id === record.id)) g.contracts.push({ id: record.id, role });
+    }, { create: { contracts: [] } });
+  }
+  await changeJson(recordPath(record.id), (r) => { r.onGuestList = true; });
+}
+
+const other = (role) => (role === 'owner' ? 'other' : 'owner');
+
+// The list is only a hint. The contract itself decides who may see it.
+async function guestContract({ id, role }, email) {
+  const record = (await readJson(recordPath(id)))?.data;
+  if (!record?.sentAt || record.status === 'deleted' || record.signers[role].email.toLowerCase() !== email) return null;
+  return { record, role, me: record.signers[role], them: record.signers[other(role)] };
+}
+
+function guestView({ record, role, me, them }) {
+  return {
+    id: record.id, title: record.title, status: stateOf(record), role, them: them.name, signedAt: me.signedAt,
+    sentAt: record.sentAt, expiresAt: record.expiresAt, completedAt: record.completedAt, canceledAt: record.canceledAt,
+  };
+}
+
+const guestActions = {
+  // The answer is the same, and takes as long, whether or not the email has contracts.
+  async 'guest-code'({ body }) {
+    const email = clean(body.email, 200).toLowerCase();
+    if (!isEmail(email)) throw new SignError(400, 'Check the email address.', 'bad_email');
+    const wait = new Promise((r) => setTimeout(r, isLocal() ? 0 : 2500));
+    try {
+      if (await readJson(guestPath(email))) {
+        const { result } = await changeJson(guestPath(email), (g) => {
+          const { code, state } = issueCode(`guest:${email}`, g.code);
+          g.code = state;
+          return code;
+        });
+        await mail.mailCode(email, result, 'see your contracts');
+      }
+    } catch (error) {
+      if (!['code_wait', 'code_limit'].includes(error.code)) console.error('sign: guest code:', error.message);
+    }
+    await wait;
+    return reply({ ok: true });
+  },
+
+  async 'guest-login'({ body }) {
+    const email = clean(body.email, 200).toLowerCase();
+    const no = () => new SignError(400, 'That code is not right, or it is no longer valid. You can ask for a new one.', 'code_wrong');
+    if (!isEmail(email) || !(await readJson(guestPath(email)))) throw no();
+    const { result } = await changeJson(guestPath(email), (g) => {
+      const outcome = tryCode(`guest:${email}`, g.code, body.code);
+      if (outcome.state === g.code) throw no(); // nothing changed, nothing to save
+      g.code = outcome.state;
+      return outcome.result;
+    });
+    if (result !== 'ok') throw no();
+    return reply({ ok: true }, 200, { 'Set-Cookie': cookie(GUEST_COOKIE, makeSession(`guest:${email}`, SIGNER_HOURS), SIGNER_HOURS * 3600) });
+  },
+
+  async 'guest-logout'() {
+    return reply({ ok: true }, 200, { 'Set-Cookie': cookie(GUEST_COOKIE, '', 0) });
+  },
+};
+
+const guestInActions = {
+  async 'guest-list'({ email, mine }) {
+    const found = (await Promise.all(mine.map((c) => guestContract(c, email)))).filter(Boolean);
+    const todo = (c) => c.status === 'sent' && !c.signedAt;
+    return reply({ email, contracts: found.map(guestView).sort((a, b) => todo(b) - todo(a) || b.sentAt - a.sentAt) });
+  },
+
+  // The person just proved this is their email, so they do not need a second code.
+  async 'guest-open'({ request, who }) {
+    mustBeOpen(who.record);
+    if (!who.me.openedAt) {
+      await changeJson(recordPath(who.record.id), (r) => {
+        if (r.signers[who.role].openedAt) return;
+        r.signers[who.role].openedAt = Date.now();
+        r.events.push({ type: 'opened', who: who.role, at: Date.now() });
+      });
+    }
+    return reply({
+      link: new URL(linkFor(siteUrl(request), who.record.id, who.role, who.me.email)).hash.slice(1),
+      session: makeSession(signerSubject(who.record, who.role), SIGNER_HOURS),
+    });
+  },
+
+  async 'guest-file'({ who }) {
+    if (who.record.status !== 'complete') throw new SignError(409, 'Not everyone has signed yet.', 'not_complete');
+    return pdfReply(await signedCopy(who.record), pdfName(who.record, ' - signed'));
   },
 };
 
@@ -479,7 +584,7 @@ export default {
       }
       const action = uploading ? 'upload' : String(body.action);
 
-      const open = own(openActions, action) || own(signerActions, action);
+      const open = own(openActions, action) || own(signerActions, action) || own(guestActions, action);
       if (open) return await open({ request, body });
 
       const admin = own(adminActions, action);
@@ -487,6 +592,18 @@ export default {
         if (!isAdmin(request)) throw new SignError(401, 'Please sign in again.', 'signed_out');
         if (body.id !== undefined && !isId(body.id)) throw new SignError(404, 'That contract was not found.', 'not_found');
         return await admin({ request, url, body });
+      }
+
+      const guest = own(guestInActions, action);
+      if (guest) {
+        const [kind, email] = (sessionSubject(readCookie(request, GUEST_COOKIE)) || '').split(':');
+        if (kind !== 'guest') throw new SignError(401, 'Please sign in again.', 'signed_out');
+        const mine = (await readJson(guestPath(email)))?.data.contracts || [];
+        if (action === 'guest-list') return await guest({ email, mine });
+        const entry = mine.find((c) => c.id === body.id);
+        const who = entry && await guestContract(entry, email);
+        if (!who) throw new SignError(404, 'That contract was not found.', 'not_found');
+        return await guest({ request, who });
       }
 
       const signedIn = own(signedInActions, action);
