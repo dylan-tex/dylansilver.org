@@ -1,4 +1,4 @@
-import { $, api, apiFile, saveFile, busy, showPdf, putBox, ApiError, niceDate, showWelcome } from './sign-shared.js';
+import { $, api, apiFile, saveFile, busy, showPdf, putBox, ApiError, niceDate, showWelcome, playLoom } from './sign-shared.js';
 
 const link = decodeURIComponent(location.hash.slice(1));
 const storeKey = `sign:${link.split('.').slice(0, 2).join('.')}`;
@@ -191,6 +191,7 @@ async function openDocument() {
   } else if (done) {
     $('banner').textContent = `You signed on ${niceDate(doc.me.signedAt)}. When ${doc.them.name} signs, we'll email you the finished copy.`;
   }
+  $('walk').hidden = !doc.video;
   show('view-doc');
   const pages = await showPdf(bytes, $('pages'));
   for (const field of doc.fields) {
@@ -207,6 +208,11 @@ async function openDocument() {
     pages[field.page].el.append(box);
   }
 }
+
+$('walk-play').onclick = () => {
+  $('walk').classList.add('playing');
+  playLoom($('walk'), doc.video, 'Walkthrough of this contract, a video by Dylan Silver');
+};
 
 $('download').onclick = () => busy($('download'), null, async () => {
   saveFile(await apiFile('my-file', { link, session, kind: 'original' }));

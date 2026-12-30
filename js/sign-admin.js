@@ -183,6 +183,7 @@ async function openDraft(contract) {
   draft = structuredClone(contract);
   const { bytes } = await apiFile('file', { id: draft.id, kind: 'original' });
   $('title').value = draft.title;
+  $('video').value = draft.video || '';
   for (const [id, [role, key]] of Object.entries(INPUTS)) $(id).value = draft.signers[role][key];
   $('edit-error').textContent = '';
   $('saved').textContent = '';
@@ -203,8 +204,8 @@ function changed() {
 function flush() {
   clearTimeout(saveTimer);
   if (!draft) return Promise.resolve();
-  const { id, title, signers, fields } = draft;
-  const body = structuredClone({ id, title, signers, fields });
+  const { id, title, video, signers, fields } = draft;
+  const body = structuredClone({ id, title, video, signers, fields });
   saving = saving.catch(() => {}).then(async () => {
     await api('save', body);
     $('saved').textContent = 'Saved';
@@ -214,6 +215,7 @@ function flush() {
 }
 
 $('title').oninput = () => { draft.title = $('title').value; changed(); };
+$('video').oninput = () => { draft.video = $('video').value; changed(); };
 for (const [id, [role, key]] of Object.entries(INPUTS)) {
   $(id).oninput = () => { draft.signers[role][key] = $(id).value; changed(); if (key === 'name') drawFields(); };
 }
@@ -347,6 +349,7 @@ $('review').onclick = () => act($('review'), $('edit-error'), async () => {
   const facts = el('dl', { className: 'facts' });
   const fact = (k, v) => facts.append(el('dt', { textContent: k }), el('dd', { textContent: v }));
   fact('Contract', draft.title);
+  if (draft.video?.trim()) fact('Video', draft.video.trim());
   fact(other.name, `${other.email} (${count('other')})`);
   fact(owner.name, `${owner.email} (${count('owner')})`);
   ask({

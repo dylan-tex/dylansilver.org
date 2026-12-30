@@ -122,9 +122,10 @@ function adminView(record, request) {
     const { name, email, signedAt, openedAt, mailFailed } = record.signers[role];
     return { name, email, signedAt, openedAt, mailFailed: Boolean(mailFailed) };
   };
-  const { id, title, fileName, pages, fields, createdAt, sentAt, expiresAt, completedAt, canceledAt, declineReason } = record;
+  const { id, title, fileName, pages, fields, video, createdAt, sentAt, expiresAt, completedAt, canceledAt, declineReason } = record;
   return {
     id, title, fileName, pages, fields, createdAt, sentAt, expiresAt, completedAt, canceledAt, declineReason,
+    video: video ? `https://www.loom.com/share/${video}` : '',
     status: stateOf(record),
     signers: { owner: signer('owner'), other: signer('other') },
     myLink: stateOf(record) === 'sent' && !record.signers.owner.signedAt
@@ -143,6 +144,15 @@ function checkFields(fields, pages) {
     if (!ok) throw new SignError(400, 'One of the signature spots is off the page.', 'bad_fields');
     return box;
   });
+}
+
+// A walkthrough video is optional. Only the Loom ID is kept, so nothing else can end up on the signing page.
+function loomId(value) {
+  const text = clean(value, 300);
+  if (!text) return '';
+  const id = /^(?:https?:\/\/)?(?:www\.)?loom\.com\/(?:share|embed)\/(?:[\w-]*-)?([0-9a-f]{32})(?:[/?#].*)?$/i.exec(text)?.[1];
+  if (!id) throw new SignError(400, 'That is not a Loom link. It should look like loom.com/share/ and then letters and numbers.', 'bad_video');
+  return id.toLowerCase();
 }
 
 const mustBeDraft = (record) => {
@@ -185,8 +195,10 @@ const adminActions = {
       }
     }
     if (!(await canPrint(title))) throw new SignError(400, 'Please write the contract name with English letters.', 'letters');
+    const video = body.video === undefined ? undefined : loomId(body.video);
     const { data } = await changeJson(recordPath(body.id), (r) => {
       mustBeDraft(r);
+      if (video !== undefined) r.video = video;
       r.title = title || r.title;
       r.signers.owner = people.owner;
       r.signers.other = people.other;
@@ -344,6 +356,7 @@ function signerView({ record, role, me, them }) {
     me: { name: me.name, email: me.email, signedAt: me.signedAt },
     them: { name: them.name, signedAt: them.signedAt },
     fields: record.fields,
+    video: record.video || '',
     mailed: !me.mailFailed,
   };
 }

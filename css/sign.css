@@ -89,6 +89,19 @@ input:not([type=radio], [type=checkbox]), textarea {
     main:has(> #hello:not([hidden])) > .hello { width: 100%; margin: 0; grid-column: 1; grid-row: 1; }
 }
 
+/* the walkthrough video above a contract */
+.walk { width: min(880px, calc(100% - clamp(1rem, 4vw, 3rem))); margin: 1.2rem auto 0; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 4px rgb(20 30 45 / 22%); }
+.walk-play { display: flex; align-items: center; gap: .9rem; width: 100%; padding: .85rem 1.1rem; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.walk-play:hover strong { text-decoration: underline; }
+.walk-play:focus-visible { outline-offset: -4px; }
+.walk-play strong, .walk-play small { display: block; }
+.walk-play small { color: var(--muted); }
+.walk-icon { flex: none; width: 2.7rem; height: 2.7rem; display: grid; place-items: center; background: var(--blue); border-radius: 50%; }
+.walk-icon::before { content: ''; width: .85rem; height: 1rem; margin-left: .2rem; background: #fff; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.walk.playing { position: relative; aspect-ratio: 16 / 9; background: #15181d; }
+.walk.playing .walk-play { display: none; }
+.walk iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+
 /* contract pages */
 .pages { display: flex; flex-direction: column; gap: 1.2rem; align-items: center; padding: 1.2rem clamp(.5rem, 2vw, 1.5rem) 7rem; min-width: 0; }
 .page { container-type: inline-size; position: relative; background: #fff; width: 100%; max-width: 880px; box-shadow: 0 1px 4px rgb(20 30 45 / 22%); }

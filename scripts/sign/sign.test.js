@@ -293,6 +293,39 @@ test('drafts: checked before sending, locked after', async () => {
   assert.equal((await call('file', { id: draft }, { cookie: admin })).status, 404);
 });
 
+test('a walkthrough video: Loom links only, shown to both people after the code, locked after sending', async () => {
+  admin = await login();
+  const ID = '0123456789abcdef0123456789abcdef';
+  const { id } = (await call('upload', { name: 'v.pdf' }, { cookie: admin, raw: pdf })).body.contract;
+  const save = (more) => call('save', { id, title: 'With a video', signers: people, fields: FIELDS, ...more }, { cookie: admin });
+  for (const bad of ['https://evil.example/share/' + ID, 'https://loom.com.evil.example/share/' + ID, 'javascript:alert(1)//loom.com/share/' + ID, 'https://www.loom.com/share/short', `https://www.loom.com/share/${ID}0`, `https://evil.example/?x=https://www.loom.com/share/${ID}`]) {
+    const res = await save({ video: bad });
+    assert.equal(res.status, 400, bad);
+    assert.equal(res.body.code, 'bad_video');
+  }
+  for (const good of [`https://www.loom.com/share/${ID}`, `loom.com/share/${ID}?sid=abc-1`, `https://www.loom.com/embed/${ID}`, `https://www.loom.com/share/My-title-${ID}`, `  https://loom.com/share/${ID.toUpperCase()}  `]) {
+    const res = await save({ video: good });
+    assert.equal(res.status, 200, good);
+    assert.equal(res.body.contract.video, `https://www.loom.com/share/${ID}`);
+  }
+  assert.equal((await save({})).body.contract.video, `https://www.loom.com/share/${ID}`);   // left alone when not mentioned
+  assert.equal((await save({ video: '' })).body.contract.video, '');
+  await save({ video: `https://www.loom.com/share/${ID}` });
+  assert.equal((await call('send', { id }, { cookie: admin })).status, 200);
+  assert.equal((await save({ video: '' })).status, 409);
+  for (const to of [OWNER, OTHER]) {
+    const link = new URL((await lastMail(to)).url).hash.slice(1);
+    assert.doesNotMatch(JSON.stringify((await call('open', { link })).body), new RegExp(ID));   // not before the code
+    assert.equal((await call('load', { ...await enter(link, to) })).body.video, ID);
+  }
+});
+
+test('contracts without a video say so', async () => {
+  admin = await login();
+  const c = await sentContract();
+  assert.equal((await call('load', { ...await enter(c.other, OTHER) })).body.video, '');
+});
+
 test('a failed email is reported and can be sent again', async () => {
   admin = await login();
   process.env.SIGN_DEV_MAIL_FAILS = OTHER;
