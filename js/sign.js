@@ -87,15 +87,15 @@ function askForEmail(error = '') {
   show('view-guest');
 }
 
-let sentAt = 0;
 async function sendGuestCode() {
   const email = $('guest-email').value.trim();
   if (!email || !$('guest-email').checkValidity()) throw new ApiError('Enter your email address, like name@example.com.');
-  const left = Math.ceil((sentAt + 60_000 - Date.now()) / 1000);
-  if (!$('guest-code-form').hidden && left > 0) throw new ApiError(`You can ask for a new code in ${left} seconds.`);
-  await api('guest-code', { email });
-  sentAt = Date.now();
-  $('guest-text').textContent = `If ${email} has a contract here, a code is on its way. It works for 10 minutes. If you don't see it, check your spam folder.`;
+  try {
+    await api('guest-code', { email });
+  } catch (error) {
+    if (error.code !== 'code_wait' || $('guest-form').hidden) throw error;   // coming back within a minute: the last code still works
+  }
+  $('guest-text').textContent = `We sent a code to ${email}. It works for 10 minutes. If you don't see it, check your spam folder.`;
   $('guest-form').hidden = true;
   $('guest-code-form').hidden = false;
   $('guest-code').value = '';

@@ -56,12 +56,12 @@ const pdfName = (record, suffix = '') =>
 
 // A small brake per server instance. The code limits are the real protection.
 const hits = new Map();
-function brake(ip) {
+function brake(ip, limit = 90) {
   const now = Date.now();
   if (hits.size > 5000) hits.clear();
   const entry = hits.get(ip);
   if (!entry || now > entry.until) hits.set(ip, { count: 1, until: now + 60_000 });
-  else if ((entry.count += 1) > 90) throw new SignError(429, 'Too many requests. Wait a minute and try again.', 'slow_down');
+  else if ((entry.count += 1) > limit) throw new SignError(429, 'Too many requests. Wait a minute and try again.', 'slow_down');
 }
 
 /* ---------- finishing ---------- */
@@ -419,39 +419,39 @@ function guestView({ record, role, me, them }) {
   };
 }
 
+async function guestEmail(body) {
+  const email = clean(body.email, 200).toLowerCase();
+  if (!isEmail(email)) throw new SignError(400, 'Check the email address.', 'bad_email');
+  if (!(await readJson(guestPath(email)))) {
+    throw new SignError(404, "There's no account with that email. Use the email address your contract was sent to.", 'no_account');
+  }
+  return email;
+}
+
 const guestActions = {
-  // The answer is the same, and takes as long, whether or not the email has contracts.
-  async 'guest-code'({ body }) {
-    const email = clean(body.email, 200).toLowerCase();
-    if (!isEmail(email)) throw new SignError(400, 'Check the email address.', 'bad_email');
-    const wait = new Promise((r) => setTimeout(r, isLocal() ? 0 : 2500));
-    try {
-      if (await readJson(guestPath(email))) {
-        const { result } = await changeJson(guestPath(email), (g) => {
-          const { code, state } = issueCode(`guest:${email}`, g.code);
-          g.code = state;
-          return code;
-        });
-        await mail.mailCode(email, result, 'see your contracts');
-      }
-    } catch (error) {
-      if (!['code_wait', 'code_limit'].includes(error.code)) console.error('sign: guest code:', error.message);
+  async 'guest-code'({ request, body }) {
+    brake(`guest ${clientIp(request)}`, 10); // slows down anyone trying a list of emails
+    const email = await guestEmail(body);
+    const { result } = await changeJson(guestPath(email), (g) => {
+      const { code, state } = issueCode(`guest:${email}`, g.code);
+      g.code = state;
+      return code;
+    });
+    if (!(await mail.mailCode(email, result, 'see your contracts'))) {
+      throw new SignError(502, 'The code email could not be sent. Try again in a minute.', 'mail');
     }
-    await wait;
-    return reply({ ok: true });
+    return reply({ email });
   },
 
   async 'guest-login'({ body }) {
-    const email = clean(body.email, 200).toLowerCase();
-    const no = () => new SignError(400, 'That code is not right, or it is no longer valid. You can ask for a new one.', 'code_wrong');
-    if (!isEmail(email) || !(await readJson(guestPath(email)))) throw no();
+    const email = await guestEmail(body);
     const { result } = await changeJson(guestPath(email), (g) => {
       const outcome = tryCode(`guest:${email}`, g.code, body.code);
-      if (outcome.state === g.code) throw no(); // nothing changed, nothing to save
+      if (outcome.state === g.code) throwForCode(outcome); // nothing changed, nothing to save
       g.code = outcome.state;
-      return outcome.result;
+      return outcome;
     });
-    if (result !== 'ok') throw no();
+    throwForCode(result);
     return reply({ ok: true }, 200, { 'Set-Cookie': cookie(GUEST_COOKIE, makeSession(`guest:${email}`, SIGNER_HOURS), SIGNER_HOURS * 3600) });
   },
 

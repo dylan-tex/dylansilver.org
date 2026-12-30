@@ -334,7 +334,7 @@ test('spots land where they were placed on turned and cropped pages', async () =
 /* ---------- signing in with an email ---------- */
 
 async function guestIn(email) {
-  assert.deepEqual((await call('guest-code', { email })).body, { ok: true });
+  assert.equal((await call('guest-code', { email })).status, 200);
   const res = await call('guest-login', { email, code: (await lastMail(email.toLowerCase())).code });
   assert.equal(res.status, 200, JSON.stringify(res.body));
   assert.match(res.headers.get('set-cookie'), /^sign_guest=.*HttpOnly; Secure; SameSite=Strict/);
@@ -346,27 +346,30 @@ async function sendTo(name, email, title) {
   return { id, send: () => call('send', { id }, { cookie: admin }) };
 }
 
-test('only an email that was sent a contract gets a code, and the page never says which', async () => {
+test('only an email that was sent a contract gets a code; others hear there is no account', async () => {
   admin = await login();
   const draft = await sendTo('Dana Draft', 'dana@example.com', 'Not sent yet');
   await (await sendTo('Known Person', 'Known@Example.com', 'Sent one')).send();
   const count = (await mails()).length;
   const files = async () => (await readdir(join(process.env.SIGN_DEV_DIR, 'files/guests'))).length;
   const before_ = await files();
-  const known = await call('guest-code', { email: 'known@example.com' });
-  assert.equal((await mails()).length, count + 1);
   for (const email of ['stranger@example.com', 'dana@example.com', 'known+1@example.com', 'nown@example.com']) {
-    const res = await call('guest-code', { email });
-    assert.deepEqual([res.status, res.body], [known.status, known.body], email);
+    for (const action of ['guest-code', 'guest-login']) {
+      const res = await call(action, { email, code: '123456' });
+      assert.deepEqual([res.status, res.body.code], [404, 'no_account'], email);
+      assert.match(res.body.error, /no account with that email/);
+    }
   }
-  assert.deepEqual((await call('guest-code', { email: 'known@example.com' })).body, known.body, 'asking twice looks the same too');
-  assert.equal((await mails()).length, count + 1, 'nobody else was emailed');
+  assert.equal((await mails()).length, count, 'nobody was emailed');
   assert.equal(await files(), before_, 'strangers leave nothing behind');
-  const wrong = await call('guest-login', { email: 'known@example.com', code: 'x' });
-  for (const email of ['stranger@example.com', 'dana@example.com', 'not an email', '']) assert.deepEqual((await call('guest-login', { email, code: '123456' })).body, wrong.body);
+  assert.equal((await call('guest-code', { email: 'known@example.com' })).status, 200);
+  assert.equal((await call('guest-code', { email: 'known@example.com' })).body.code, 'code_wait');
+  assert.equal((await mails()).length, count + 1);
   assert.equal((await call('guest-code', { email: 'a@b.com, c@d.com' })).status, 400);
   assert.equal((await draft.send()).status, 200);
   await guestIn('Dana@Example.com');
+  for (let i = 0; i < 12; i += 1) await call('guest-code', { email: `guess${i}@example.com` });
+  assert.equal((await call('guest-code', { email: 'guess@example.com' })).body.code, 'slow_down');
 });
 
 test('a guest code only fits its own email, once, for 10 minutes, with 5 tries', async () => {
